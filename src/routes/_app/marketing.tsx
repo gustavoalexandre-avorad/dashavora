@@ -1,0 +1,67 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { DataGate } from "@/components/app/DataGate";
+import { EmptyState, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { brl, customValueToKeys, groupBy, num, pct, reachedStage } from "@/lib/metrics";
+
+export const Route = createFileRoute("/_app/marketing")({
+  head: () => ({ meta: [{ title: "Marketing e Aquisição — Clinilytics" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Clinilytics" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }] }),
+  component: Page,
+});
+
+function Page() {
+  const [override, setOverride] = useState<string | null>(null);
+  return (
+    <DataGate>
+      {({ data, deals, conn }) => {
+        const key = override ?? conn?.source_field_key ?? data.fields.find((f) => ["origin", "channel"].includes(f.key))?.key ?? null;
+        const field = data.fields.find((f) => f.key === key);
+        const picker = (
+          <Select value={key ?? ""} onValueChange={setOverride}>
+            <SelectTrigger className="h-8 w-[220px] text-xs"><SelectValue placeholder="Campo de origem" /></SelectTrigger>
+            <SelectContent>{data.fields.map((f) => <SelectItem key={f.key} value={f.key}>{f.name}</SelectItem>)}</SelectContent>
+          </Select>
+        );
+        if (!field) {
+          return (
+            <>
+              <PageHeader title="Marketing e Aquisição" actions={picker} />
+              <EmptyState title="Qual campo indica a origem do lead?" text="Escolha o campo do Pipedrive que guarda a origem ou canal. Você pode salvar a escolha em Conexões." action={<Button asChild variant="outline"><Link to="/conexoes">Mapear campos</Link></Button>} />
+            </>
+          );
+        }
+        const rows = groupBy(deals, (d) => customValueToKeys(d.custom[field.key] ?? null)).map((r) => {
+          const sub = deals.filter((d) => (customValueToKeys(d.custom[field.key] ?? null) ?? ["(sem valor)"]).includes(r.key));
+          return {
+            ...r,
+            scheduled: conn?.scheduled_stage_id ? reachedStage(sub, data.stages, conn.scheduled_stage_id) : null,
+            attended: conn?.attended_stage_id ? reachedStage(sub, data.stages, conn.attended_stage_id) : null,
+          };
+        });
+        return (
+          <>
+            <PageHeader title="Marketing e Aquisição" description={`Agrupado por "${field.name}".`} actions={picker} />
+            <div className="grid gap-4 lg:grid-cols-2">
+              <Panel title="Leads por origem"><HBar data={rows.slice(0, 10)} dataKey="total" nameKey="key" /></Panel>
+              <Panel title="Valor vendido por canal"><HBar data={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10)} dataKey="wonValue" nameKey="key" formatter={brl} /></Panel>
+            </div>
+            <Panel title="Desempenho por origem">
+              <SimpleTable rows={rows} cols={[
+                { label: "Origem", cell: (r) => r.key },
+                { label: "Leads", cell: (r) => num(r.total), align: "right" },
+                { label: "Agendamentos", cell: (r) => (r.scheduled === null ? "—" : num(r.scheduled)), align: "right" },
+                { label: "Comparecimentos", cell: (r) => (r.attended === null ? "—" : num(r.attended)), align: "right" },
+                { label: "Vendas", cell: (r) => num(r.won), align: "right" },
+                { label: "Conversão", cell: (r) => pct(r.total ? r.won / r.total : 0), align: "right" },
+                { label: "Valor vendido", cell: (r) => brl(r.wonValue), align: "right" },
+                { label: "Ticket médio", cell: (r) => brl(r.avgTicket), align: "right" },
+              ]} />
+            </Panel>
+          </>
+        );
+      }}
+    </DataGate>
+  );
+}

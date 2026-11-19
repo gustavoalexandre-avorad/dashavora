@@ -1,0 +1,75 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { DataGate } from "@/components/app/DataGate";
+import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
+import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib/metrics";
+
+export const Route = createFileRoute("/_app/dashboard")({
+  head: () => ({ meta: [{ title: "Visão Geral — Clinilytics" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Clinilytics" }, { property: "og:description", content: "Indicadores executivos da clínica." }] }),
+  component: Dashboard,
+});
+
+function Dashboard() {
+  return (
+    <>
+      <PageHeader title="Visão Geral" description="Indicadores do período selecionado, comparados ao período anterior." />
+      <DataGate>
+        {({ data, deals, prevDeals, conn, filters }) => {
+          const k = computeKpis(deals);
+          const p = computeKpis(prevDeals);
+          const sch = conn?.scheduled_stage_id;
+          const att = conn?.attended_stage_id;
+          const schC = sch ? reachedStage(deals, data.stages, sch) : null;
+          const schP = sch ? reachedStage(prevDeals, data.stages, sch) : 0;
+          const attC = att ? reachedStage(deals, data.stages, att) : null;
+          const attP = att ? reachedStage(prevDeals, data.stages, att) : 0;
+          const pipelineId = filters.pipelineId ?? data.pipelines[0]?.id;
+          const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
+          const months = byMonth(deals);
+          return (
+            <>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <KpiCard label="Total de leads" value={num(k.total)} current={k.total} previous={p.total} to="/marketing" />
+                <KpiCard label="Agendamentos" value={schC === null ? "—" : num(schC)} current={schC ?? undefined} previous={schP} hint={schC === null ? "mapear etapa em Conexões" : undefined} to={schC === null ? "/conexoes" : "/comercial"} />
+                <KpiCard label="Comparecimentos" value={attC === null ? "—" : num(attC)} current={attC ?? undefined} previous={attP} hint={attC === null ? "mapear etapa em Conexões" : undefined} to={attC === null ? "/conexoes" : "/comercial"} />
+                <KpiCard label="Negócios ganhos" value={num(k.won)} current={k.won} previous={p.won} to="/comercial" />
+                <KpiCard label="Valor vendido" value={brl(k.wonValue)} current={k.wonValue} previous={p.wonValue} to="/financeiro" />
+                <KpiCard label="Ticket médio" value={brl(k.avgTicket)} current={k.avgTicket} previous={p.avgTicket} to="/financeiro" />
+                <KpiCard label="Conversão geral" value={pct(k.conversion)} current={k.conversion} previous={p.conversion} to="/comercial" />
+                <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
+              </div>
+              <div className="grid gap-4 lg:grid-cols-5">
+                <Panel title="Evolução mensal" className="lg:col-span-3">
+                  <ResponsiveContainer width="100%" height={260}>
+                    <AreaChart data={months}>
+                      <CartesianGrid vertical={false} stroke="var(--border)" />
+                      <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={32} />
+                      <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
+                      <Area type="monotone" dataKey="leads" name="Leads" stroke="var(--chart-2)" fill="var(--chart-2)" fillOpacity={0.15} />
+                      <Area type="monotone" dataKey="won" name="Ganhos" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.25} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </Panel>
+                <Panel title="Conversão entre etapas" className="lg:col-span-2" action={<Link to="/comercial" className="text-xs text-muted-foreground hover:text-foreground">Detalhes →</Link>}>
+                  <div className="space-y-2.5">
+                    {fn.length === 0 && <p className="text-sm text-muted-foreground">Selecione um pipeline.</p>}
+                    {fn.map((r) => {
+                      const max = fn[0]?.reached || 1;
+                      return (
+                        <div key={r.stageId}>
+                          <div className="flex justify-between text-xs"><span>{r.name}</span><span className="tabular text-muted-foreground">{num(r.reached)}{r.conversionFromPrev !== null && ` · ${pct(r.conversionFromPrev)}`}</span></div>
+                          <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(r.reached / max) * 100}%` }} /></div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Panel>
+              </div>
+            </>
+          );
+        }}
+      </DataGate>
+    </>
+  );
+}

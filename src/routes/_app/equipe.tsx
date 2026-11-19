@@ -1,0 +1,44 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { DataGate } from "@/components/app/DataGate";
+import { HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
+import { brl, groupBy, num, pct } from "@/lib/metrics";
+
+export const Route = createFileRoute("/_app/equipe")({
+  head: () => ({ meta: [{ title: "Equipe e Produtividade — Clinilytics" }, { name: "description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:title", content: "Equipe e Produtividade — Clinilytics" }, { property: "og:description", content: "Atividades, distribuição de leads e produtividade por responsável." }] }),
+  component: Page,
+});
+
+function Page() {
+  return (
+    <>
+      <PageHeader title="Equipe e Produtividade" description="Distribuição de leads e atividades concluídas por responsável." />
+      <DataGate>
+        {({ deals }) => {
+          const rows = groupBy(deals, (d) => d.ownerName).map((r) => {
+            const sub = deals.filter((d) => d.ownerName === r.key);
+            const acts = sub.reduce((s, d) => s + d.activitiesCount, 0);
+            return { ...r, acts, actsPerDeal: sub.length ? acts / sub.length : 0 };
+          });
+          return (
+            <>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Panel title="Distribuição de leads"><HBar data={rows} dataKey="total" nameKey="key" /></Panel>
+                <Panel title="Atividades concluídas"><HBar data={[...rows].sort((a, b) => b.acts - a.acts)} dataKey="acts" nameKey="key" /></Panel>
+              </div>
+              <Panel title="Produtividade comercial">
+                <SimpleTable rows={rows} cols={[
+                  { label: "Responsável", cell: (r) => r.key },
+                  { label: "Leads", cell: (r) => num(r.total), align: "right" },
+                  { label: "Atividades", cell: (r) => num(r.acts), align: "right" },
+                  { label: "Ativ./negócio", cell: (r) => r.actsPerDeal.toFixed(1), align: "right" },
+                  { label: "Fechamento", cell: (r) => pct(r.closeRate), align: "right" },
+                  { label: "Vendido", cell: (r) => brl(r.wonValue), align: "right" },
+                ]} />
+              </Panel>
+            </>
+          );
+        }}
+      </DataGate>
+    </>
+  );
+}

@@ -1,0 +1,138 @@
+import { useMemo, useState } from "react";
+import { RefreshCw, SlidersHorizontal, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import type { CustomFilter, CustomOp } from "@/lib/metrics";
+import type { PipedriveData } from "@/lib/pipedrive.functions";
+import { PERIODS, useFilters } from "./data";
+
+const ALL = "__all";
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+function opsFor(type: string): { op: CustomOp; label: string }[] {
+  if (["enum", "set", "user"].includes(type)) return [{ op: "in", label: "é um de" }];
+  if (["double", "monetary", "int", "date"].includes(type)) return [{ op: "gte", label: "maior ou igual" }, { op: "lte", label: "menor ou igual" }];
+  return [{ op: "contains", label: "contém" }];
+}
+
+export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipelineId }: {
+  data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
+}) {
+  const { filters, setFilters } = useFilters();
+  const periodId = useMemo(() => PERIODS.find((p) => filters.from === daysAgo(p.days - 1))?.id ?? "custom", [filters.from]);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
+      <Select value={periodId} onValueChange={(v) => { const p = PERIODS.find((x) => x.id === v); if (p) setFilters({ ...filters, from: daysAgo(p.days - 1), to: daysAgo(0) }); }}>
+        <SelectTrigger className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
+        <SelectContent>
+          {PERIODS.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}
+          {periodId === "custom" && <SelectItem value="custom">Personalizado</SelectItem>}
+        </SelectContent>
+      </Select>
+      <Input type="date" className="h-8 w-[140px] text-xs" value={filters.from ?? ""} onChange={(e) => setFilters({ ...filters, from: e.target.value || undefined })} aria-label="De" />
+      <Input type="date" className="h-8 w-[140px] text-xs" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value || undefined })} aria-label="Até" />
+      <Select value={String(filters.pipelineId ?? primaryPipelineId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, pipelineId: v === ALL ? undefined : Number(v) })}>
+        <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>Todos os pipelines</SelectItem>
+          {data.pipelines.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Select value={String(filters.ownerId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, ownerId: v === ALL ? undefined : Number(v) })}>
+        <SelectTrigger className="h-8 w-[160px] text-xs"><SelectValue placeholder="Responsável" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>Todos os responsáveis</SelectItem>
+          {data.users.map((u) => <SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Select value={filters.status ?? ALL} onValueChange={(v) => setFilters({ ...filters, status: v === ALL ? undefined : (v as never) })}>
+        <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>Todos status</SelectItem>
+          <SelectItem value="open">Em aberto</SelectItem>
+          <SelectItem value="won">Ganhos</SelectItem>
+          <SelectItem value="lost">Perdidos</SelectItem>
+        </SelectContent>
+      </Select>
+      <CustomFilters fields={data.fields} deals={data.deals} />
+      {(filters.custom ?? []).map((c, i) => {
+        const f = data.fields.find((x) => x.key === c.key);
+        return (
+          <span key={i} className="inline-flex h-8 items-center gap-1 rounded-md border bg-accent px-2 text-xs text-accent-foreground">
+            {f?.name}: {Array.isArray(c.value) ? c.value.join(", ") : String(c.value)}
+            <button aria-label="Remover filtro" onClick={() => setFilters({ ...filters, custom: filters.custom!.filter((_, j) => j !== i) })}><X className="h-3 w-3" /></button>
+          </span>
+        );
+      })}
+      <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+        {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
+        <Button size="sm" variant="outline" className="h-8" onClick={onRefresh} disabled={refreshing}>
+          <RefreshCw className={refreshing ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} /> Atualizar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function CustomFilters({ fields, deals }: { fields: PipedriveData["fields"]; deals: PipedriveData["deals"] }) {
+  const { filters, setFilters } = useFilters();
+  const [open, setOpen] = useState(false);
+  const [key, setKey] = useState<string>("");
+  const field = fields.find((f) => f.key === key);
+  const ops = field ? opsFor(field.type) : [];
+  const [op, setOp] = useState<CustomOp>("in");
+  const [text, setText] = useState("");
+  const [sel, setSel] = useState<string[]>([]);
+
+  const options = useMemo(() => {
+    if (!field) return [];
+    if (field.options?.length) return field.options.map((o) => o.label);
+    const s = new Set<string>();
+    for (const d of deals) { const v = d.custom[field.key]; if (Array.isArray(v)) v.forEach((x) => s.add(x)); }
+    return [...s];
+  }, [field, deals]);
+
+  function add() {
+    if (!field) return;
+    const value: CustomFilter["value"] = op === "in" ? sel : op === "contains" ? text : field.type === "date" ? text : Number(text);
+    setFilters({ ...filters, custom: [...(filters.custom ?? []), { key: field.key, op, value }] });
+    setOpen(false); setKey(""); setSel([]); setText("");
+  }
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="sm" variant="outline" className="h-8 text-xs"><SlidersHorizontal className="h-3.5 w-3.5" /> Campos</Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 space-y-3" align="start">
+        <div className="text-sm font-medium">Filtrar por campo do Pipedrive</div>
+        {fields.length === 0 && <p className="text-xs text-muted-foreground">Nenhum campo filtrável encontrado na conta.</p>}
+        <Select value={key} onValueChange={(v) => { setKey(v); const f = fields.find((x) => x.key === v); if (f) setOp(opsFor(f.type)[0]!.op); }}>
+          <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Escolha um campo" /></SelectTrigger>
+          <SelectContent>{fields.map((f) => <SelectItem key={f.key} value={f.key}>{f.name}</SelectItem>)}</SelectContent>
+        </Select>
+        {field && ops.length > 1 && (
+          <Select value={op} onValueChange={(v) => setOp(v as CustomOp)}>
+            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>{ops.map((o) => <SelectItem key={o.op} value={o.op}>{o.label}</SelectItem>)}</SelectContent>
+          </Select>
+        )}
+        {field && op === "in" && (
+          <div className="max-h-48 space-y-1.5 overflow-auto">
+            {options.map((o) => (
+              <label key={o} className="flex items-center gap-2 text-sm">
+                <Checkbox checked={sel.includes(o)} onCheckedChange={(c) => setSel(c ? [...sel, o] : sel.filter((x) => x !== o))} /> {o}
+              </label>
+            ))}
+          </div>
+        )}
+        {field && op !== "in" && <Input className="h-8 text-xs" type={field.type === "date" ? "date" : op === "contains" ? "text" : "number"} value={text} onChange={(e) => setText(e.target.value)} />}
+        <Button size="sm" className="w-full" disabled={!field || (op === "in" ? !sel.length : !text)} onClick={add}>Aplicar a todo o painel</Button>
+      </PopoverContent>
+    </Popover>
+  );
+}

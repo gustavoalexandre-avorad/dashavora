@@ -1,0 +1,147 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { CheckCircle2, Clock } from "lucide-react";
+import { z } from "zod";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PageHeader, Panel } from "@/components/app/ui";
+import { usePipedrive, useWorkspace } from "@/components/app/data";
+import { disconnectPipedrive, setActive, startPipedriveOAuth, updateConnectionMapping } from "@/lib/pipedrive.functions";
+
+export const Route = createFileRoute("/_app/conexoes")({
+  validateSearch: z.object({ conectado: z.string().optional(), erro: z.string().optional() }),
+  head: () => ({ meta: [{ title: "Conexões Pipedrive — Clinilytics" }, { name: "description", content: "Conecte e configure contas Pipedrive." }, { property: "og:title", content: "Conexões Pipedrive — Clinilytics" }, { property: "og:description", content: "Conecte e configure contas Pipedrive." }] }),
+  component: Page,
+});
+
+const ERRORS: Record<string, string> = {
+  autorizacao_negada: "A autorização foi cancelada no Pipedrive.",
+  parametros_invalidos: "Retorno do Pipedrive incompleto. Tente novamente.",
+  estado_expirado: "O link de conexão expirou. Tente novamente.",
+  troca_de_token: "O Pipedrive não confirmou a autorização. Verifique as credenciais do aplicativo.",
+};
+const NONE = "__none";
+
+function Page() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const ws = useWorkspace();
+  const qc = useQueryClient();
+  const start = useServerFn(startPipedriveOAuth);
+  const update = useServerFn(updateConnectionMapping);
+  const remove = useServerFn(disconnectPipedrive);
+  const activate = useServerFn(setActive);
+  const conn = ws.data?.activeConnection ?? null;
+  const pd = usePipedrive(conn?.id);
+  const canManage = ws.data?.role === "owner" || ws.data?.role === "manager";
+
+  useEffect(() => {
+    if (search.conectado) toast.success("Pipedrive conectado");
+    if (search.erro) toast.error(ERRORS[search.erro] ?? "Falha na conexão");
+    if (search.conectado || search.erro) {
+      qc.invalidateQueries({ queryKey: ["workspace"] });
+      navigate({ to: "/conexoes", search: {}, replace: true });
+    }
+  }, [search.conectado, search.erro, qc, navigate]);
+
+  async function connect() {
+    try {
+      const { url } = await start({ data: { organizationId: ws.data!.activeOrgId! } });
+      window.location.href = url;
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  }
+  async function save(patch: Parameters<typeof update>[0]["data"]) {
+    try {
+      await update({ data: patch });
+      await qc.invalidateQueries({ queryKey: ["workspace"] });
+      toast.success("Mapeamento salvo");
+    } catch (e) { toast.error((e as Error).message); }
+  }
+
+  const stagesOf = (pid?: number | null) => (pd.data?.stages ?? []).filter((s) => !pid || s.pipelineId === pid).sort((a, b) => a.pipelineId - b.pipelineId || a.order - b.order);
+
+  return (
+    <>
+      <PageHeader title="Conexões Pipedrive" description="Autorização oficial via OAuth. Nenhuma chave de API é solicitada." actions={
+        canManage && ws.data?.appConfigured ? <Button onClick={connect}>{conn ? "Conectar outra conta" : "Conectar Pipedrive"}</Button> : undefined
+      } />
+
+      {ws.data && !ws.data.appConfigured && (
+        <Panel>
+          <div className="flex items-start gap-3">
+            <Clock className="mt-0.5 h-5 w-5 text-warning" />
+            <div>
+              <div className="font-medium">Conexão pendente de configuração</div>
+              <p className="mt-1 text-sm text-muted-foreground">O administrador da plataforma ainda não cadastrou as credenciais do aplicativo Pipedrive. Assim que forem cadastradas, o botão “Conectar Pipedrive” aparece aqui.</p>
+            </div>
+          </div>
+        </Panel>
+      )}
+
+      {ws.data?.connections.map((c) => (
+        <Panel key={c.id} title={c.company_name ?? "Conta Pipedrive"} action={
+          <div className="flex items-center gap-2">
+            {c.id === conn?.id ? <Badge variant="secondary"><CheckCircle2 className="mr-1 h-3 w-3" />Ativa</Badge> :
+              <Button size="sm" variant="outline" onClick={async () => { await activate({ data: { connectionId: c.id } }); qc.invalidateQueries({ queryKey: ["workspace"] }); }}>Usar esta</Button>}
+            {ws.data?.role === "owner" && (
+              <Button size="sm" variant="ghost" onClick={async () => {
+                if (!confirm("Remover esta conexão?")) return;
+                try { await remove({ data: { connectionId: c.id } }); qc.invalidateQueries({ queryKey: ["workspace"] }); } catch (e) { toast.error((e as Error).message); }
+              }}>Remover</Button>
+            )}
+          </div>
+        }>
+          <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+            <div><dt className="text-xs text-muted-foreground">Domínio</dt><dd>{c.company_domain}.pipedrive.com</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Autorizado por</dt><dd>{c.pipedrive_user_name}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Conectado em</dt><dd>{new Date(c.created_at).toLocaleDateString("pt-BR")}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Última leitura</dt><dd>{c.last_synced_at ? new Date(c.last_synced_at).toLocaleString("pt-BR") : "—"}</dd></div>
+          </dl>
+        </Panel>
+      ))}
+
+      {conn && pd.data && (
+        <Panel title="Mapeamento de indicadores">
+          <p className="mb-4 text-sm text-muted-foreground">Indique quais etapas representam agendamento e comparecimento, e qual campo guarda a origem do lead.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <MapSelect label="Pipeline principal" value={conn.primary_pipeline_id} disabled={!canManage}
+              options={pd.data.pipelines.map((p) => ({ v: String(p.id), l: p.name }))}
+              onChange={(v) => save({ connectionId: conn.id, primary_pipeline_id: v ? Number(v) : null })} />
+            <MapSelect label="Campo de origem do lead" value={conn.source_field_key} disabled={!canManage}
+              options={pd.data.fields.map((f) => ({ v: f.key, l: f.name }))}
+              onChange={(v) => save({ connectionId: conn.id, source_field_key: v })} />
+            <MapSelect label="Etapa de agendamento" value={conn.scheduled_stage_id} disabled={!canManage}
+              options={stagesOf(conn.primary_pipeline_id).map((s) => ({ v: String(s.id), l: s.name }))}
+              onChange={(v) => save({ connectionId: conn.id, scheduled_stage_id: v ? Number(v) : null })} />
+            <MapSelect label="Etapa de comparecimento" value={conn.attended_stage_id} disabled={!canManage}
+              options={stagesOf(conn.primary_pipeline_id).map((s) => ({ v: String(s.id), l: s.name }))}
+              onChange={(v) => save({ connectionId: conn.id, attended_stage_id: v ? Number(v) : null })} />
+          </div>
+        </Panel>
+      )}
+    </>
+  );
+}
+
+function MapSelect({ label, value, options, onChange, disabled }: {
+  label: string; value: string | number | null; options: { v: string; l: string }[]; onChange: (v: string | null) => void; disabled?: boolean | undefined;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <Select value={value === null || value === undefined ? NONE : String(value)} onValueChange={(v) => onChange(v === NONE ? null : v)} disabled={!!disabled}>
+        <SelectTrigger><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>Não definido</SelectItem>
+          {options.map((o) => <SelectItem key={o.v} value={o.v}>{o.l}</SelectItem>)}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}

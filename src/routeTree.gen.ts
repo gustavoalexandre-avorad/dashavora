@@ -10,33 +10,181 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AppComercialRouteImport } from './routes/_app/comercial'
+import { Route as AppConexoesRouteImport } from './routes/_app/conexoes'
+import { Route as AppConfiguracoesRouteImport } from './routes/_app/configuracoes'
+import { Route as AppConstrutorRouteImport } from './routes/_app/construtor'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppEquipeRouteImport } from './routes/_app/equipe'
+import { Route as AppFinanceiroRouteImport } from './routes/_app/financeiro'
+import { Route as AppMarketingRouteImport } from './routes/_app/marketing'
+import { Route as ApiPublicPipedriveCallbackRouteImport } from './routes/api/public/pipedrive/callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppComercialRoute = AppComercialRouteImport.update({
+  id: '/comercial',
+  path: '/comercial',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConexoesRoute = AppConexoesRouteImport.update({
+  id: '/conexoes',
+  path: '/conexoes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConstrutorRoute = AppConstrutorRouteImport.update({
+  id: '/construtor',
+  path: '/construtor',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppEquipeRoute = AppEquipeRouteImport.update({
+  id: '/equipe',
+  path: '/equipe',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFinanceiroRoute = AppFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMarketingRoute = AppMarketingRouteImport.update({
+  id: '/marketing',
+  path: '/marketing',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiPublicPipedriveCallbackRoute =
+  ApiPublicPipedriveCallbackRouteImport.update({
+    id: '/api/public/pipedrive/callback',
+    path: '/api/public/pipedrive/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/comercial': typeof AppComercialRoute
+  '/conexoes': typeof AppConexoesRoute
+  '/configuracoes': typeof AppConfiguracoesRoute
+  '/construtor': typeof AppConstrutorRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/equipe': typeof AppEquipeRoute
+  '/financeiro': typeof AppFinanceiroRoute
+  '/marketing': typeof AppMarketingRoute
+  '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/comercial': typeof AppComercialRoute
+  '/conexoes': typeof AppConexoesRoute
+  '/configuracoes': typeof AppConfiguracoesRoute
+  '/construtor': typeof AppConstrutorRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/equipe': typeof AppEquipeRoute
+  '/financeiro': typeof AppFinanceiroRoute
+  '/marketing': typeof AppMarketingRoute
+  '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_app/comercial': typeof AppComercialRoute
+  '/_app/conexoes': typeof AppConexoesRoute
+  '/_app/configuracoes': typeof AppConfiguracoesRoute
+  '/_app/construtor': typeof AppConstrutorRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/equipe': typeof AppEquipeRoute
+  '/_app/financeiro': typeof AppFinanceiroRoute
+  '/_app/marketing': typeof AppMarketingRoute
+  '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/reset-password'
+    | '/comercial'
+    | '/conexoes'
+    | '/configuracoes'
+    | '/construtor'
+    | '/dashboard'
+    | '/equipe'
+    | '/financeiro'
+    | '/marketing'
+    | '/api/public/pipedrive/callback'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/reset-password'
+    | '/comercial'
+    | '/conexoes'
+    | '/configuracoes'
+    | '/construtor'
+    | '/dashboard'
+    | '/equipe'
+    | '/financeiro'
+    | '/marketing'
+    | '/api/public/pipedrive/callback'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/login'
+    | '/reset-password'
+    | '/_app/comercial'
+    | '/_app/conexoes'
+    | '/_app/configuracoes'
+    | '/_app/construtor'
+    | '/_app/dashboard'
+    | '/_app/equipe'
+    | '/_app/financeiro'
+    | '/_app/marketing'
+    | '/api/public/pipedrive/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicPipedriveCallbackRoute: typeof ApiPublicPipedriveCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +196,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/comercial': {
+      id: '/_app/comercial'
+      path: '/comercial'
+      fullPath: '/comercial'
+      preLoaderRoute: typeof AppComercialRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/conexoes': {
+      id: '/_app/conexoes'
+      path: '/conexoes'
+      fullPath: '/conexoes'
+      preLoaderRoute: typeof AppConexoesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/configuracoes': {
+      id: '/_app/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof AppConfiguracoesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/construtor': {
+      id: '/_app/construtor'
+      path: '/construtor'
+      fullPath: '/construtor'
+      preLoaderRoute: typeof AppConstrutorRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/equipe': {
+      id: '/_app/equipe'
+      path: '/equipe'
+      fullPath: '/equipe'
+      preLoaderRoute: typeof AppEquipeRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/financeiro': {
+      id: '/_app/financeiro'
+      path: '/financeiro'
+      fullPath: '/financeiro'
+      preLoaderRoute: typeof AppFinanceiroRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/marketing': {
+      id: '/_app/marketing'
+      path: '/marketing'
+      fullPath: '/marketing'
+      preLoaderRoute: typeof AppMarketingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/public/pipedrive/callback': {
+      id: '/api/public/pipedrive/callback'
+      path: '/api/public/pipedrive/callback'
+      fullPath: '/api/public/pipedrive/callback'
+      preLoaderRoute: typeof ApiPublicPipedriveCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppComercialRoute: typeof AppComercialRoute
+  AppConexoesRoute: typeof AppConexoesRoute
+  AppConfiguracoesRoute: typeof AppConfiguracoesRoute
+  AppConstrutorRoute: typeof AppConstrutorRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppEquipeRoute: typeof AppEquipeRoute
+  AppFinanceiroRoute: typeof AppFinanceiroRoute
+  AppMarketingRoute: typeof AppMarketingRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppComercialRoute: AppComercialRoute,
+  AppConexoesRoute: AppConexoesRoute,
+  AppConfiguracoesRoute: AppConfiguracoesRoute,
+  AppConstrutorRoute: AppConstrutorRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppEquipeRoute: AppEquipeRoute,
+  AppFinanceiroRoute: AppFinanceiroRoute,
+  AppMarketingRoute: AppMarketingRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicPipedriveCallbackRoute: ApiPublicPipedriveCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
