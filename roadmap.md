@@ -4,7 +4,7 @@
 - [x] Atualização periódica e preservação dos dados anteriores em caso de erro.
 - [ ] Ativação e confirmação de eventos reais: requer publicar o receptor e ativar na tela Conexões; não criar assinatura apontando para versão não publicada.
 - [x] Convites por link com validade, revogação e gestão de membros por clínica; criação/revogação verificadas na conta conectada.
-  - [ ] Entrega dos convites por e-mail: aguarda domínio remetente informado e verificado.
+  - [x] Entrega dos convites por e-mail: descartado pelo usuário (19/11/2026) — convites ficam só como link copiável, sem domínio de e-mail.
   - [ ] Aceitação ponta a ponta por destinatário: aguarda conta confirmada destinatária; não alterar usuários reais para simular.
   - Perfil operacional: todos os relatórios, sem gestão de membros ou conexões.
 - [x] Safras por semana/mês/trimestre, janelas maduras, médias agregada/simples e regressão sem projeções enganosas.
