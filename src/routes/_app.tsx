@@ -54,7 +54,7 @@ function Shell() {
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
-        <div className="px-2 py-2"><Logo /></div>
+        <div className="px-2 py-2 text-sidebar-foreground"><Logo /></div>
         <div className="mt-3 flex items-center gap-2 rounded-md border bg-card px-2.5 py-2 text-xs">
           <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="truncate font-medium">{org?.name ?? "…"}</span>
