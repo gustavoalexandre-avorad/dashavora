@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Architecture
+- Pipedrive is the source of truth: deals/stages/users/fields are read live via `src/lib/pipedrive.functions.ts`, never replicated into the database. Why: spec forbids a second CRM.
+- Pipedrive OAuth tokens live only in `pipedrive_tokens` (no client grants), AES-GCM encrypted with TOKEN_ENCRYPTION_KEY. Why: tokens must never reach the browser.
+- Metrics are pure functions in `src/lib/metrics.ts` (tested), computed client-side over the fetched dataset so filters don't trigger new API calls. Why: respect Pipedrive rate limits.
+- Org isolation is enforced by RLS via `is_org_member`/`org_role_of`; platform admin role lives in `user_roles`.
