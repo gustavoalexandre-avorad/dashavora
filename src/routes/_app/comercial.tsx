@@ -6,7 +6,7 @@ import { brl, funnel, groupBy, num, pct } from "@/lib/metrics";
 import { StrategicReports } from "@/components/app/StrategicReports";
 
 export const Route = createFileRoute("/_app/comercial")({
-  head: () => ({ meta: [{ title: "Relatórios Comerciais — Clinilytics" }, { name: "description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:title", content: "Relatórios Comerciais — Clinilytics" }, { property: "og:description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Relatórios Comerciais — Dash Ávora" }, { name: "description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:title", content: "Relatórios Comerciais — Dash Ávora" }, { property: "og:description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 

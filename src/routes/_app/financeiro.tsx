@@ -5,7 +5,7 @@ import { HBar, KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, groupBy, num } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/financeiro")({
-  head: () => ({ meta: [{ title: "Análises Financeiras — Clinilytics" }, { name: "description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:title", content: "Análises Financeiras — Clinilytics" }, { property: "og:description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Análises Financeiras — Dash Ávora" }, { name: "description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:title", content: "Análises Financeiras — Dash Ávora" }, { property: "og:description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 

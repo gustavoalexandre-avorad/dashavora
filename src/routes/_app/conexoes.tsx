@@ -15,7 +15,7 @@ import { enableWebhook } from "@/lib/webhook.functions";
 
 export const Route = createFileRoute("/_app/conexoes")({
   validateSearch: z.object({ conectado: z.string().optional(), erro: z.string().optional() }),
-  head: () => ({ meta: [{ title: "Conexões Pipedrive — Clinilytics" }, { name: "description", content: "Conecte e configure contas Pipedrive." }, { property: "og:title", content: "Conexões Pipedrive — Clinilytics" }, { property: "og:description", content: "Conecte e configure contas Pipedrive." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Conexões Pipedrive — Dash Ávora" }, { name: "description", content: "Conecte e configure contas Pipedrive." }, { property: "og:title", content: "Conexões Pipedrive — Dash Ávora" }, { property: "og:description", content: "Conecte e configure contas Pipedrive." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 

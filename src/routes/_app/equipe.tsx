@@ -4,7 +4,7 @@ import { HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { brl, groupBy, num, pct } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/equipe")({
-  head: () => ({ meta: [{ title: "Equipe e Produtividade — Clinilytics" }, { name: "description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:title", content: "Equipe e Produtividade — Clinilytics" }, { property: "og:description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Equipe e Produtividade — Dash Ávora" }, { name: "description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:title", content: "Equipe e Produtividade — Dash Ávora" }, { property: "og:description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 

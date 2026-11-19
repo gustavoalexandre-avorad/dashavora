@@ -5,7 +5,7 @@ import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/dashboard")({
-  head: () => ({ meta: [{ title: "Visão Geral — Clinilytics" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Clinilytics" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
 

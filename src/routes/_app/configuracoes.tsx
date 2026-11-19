@@ -9,7 +9,7 @@ import { setActive } from "@/lib/pipedrive.functions";
 import { MembersPanel } from "@/components/app/MembersPanel";
 
 export const Route = createFileRoute("/_app/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações — Clinilytics" }, { name: "description", content: "Conta, clínica e preferências." }, { property: "og:title", content: "Configurações — Clinilytics" }, { property: "og:description", content: "Conta, clínica e preferências." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Configurações — Dash Ávora" }, { name: "description", content: "Conta, clínica e preferências." }, { property: "og:title", content: "Configurações — Dash Ávora" }, { property: "og:description", content: "Conta, clínica e preferências." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 

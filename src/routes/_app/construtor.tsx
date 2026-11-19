@@ -7,7 +7,7 @@ import { brl, customValueToKeys, num, pct, type Deal } from "@/lib/metrics";
 import { METRIC_DEFINITIONS, semanticMetrics, type MetricId } from "@/lib/semantic-metrics";
 
 export const Route = createFileRoute("/_app/construtor")({
-  head: () => ({ meta: [{ title: "Construtor de Relatórios — Clinilytics" }, { name: "description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:title", content: "Construtor de Relatórios — Clinilytics" }, { property: "og:description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Construtor de Relatórios — Dash Ávora" }, { name: "description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:title", content: "Construtor de Relatórios — Dash Ávora" }, { property: "og:description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 

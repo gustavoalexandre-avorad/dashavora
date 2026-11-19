@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { acceptInvitation } from "@/lib/members.functions";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/app/Logo";
-export const Route = createFileRoute("/convite")({ validateSearch: z.object({ token: z.string().optional() }), head: () => ({ meta: [{ title: "Convite à clínica — Clinilytics" }, { name: "description", content: "Aceite seu convite de acesso à clínica." }, { property: "og:title", content: "Convite à clínica — Clinilytics" }, { property: "og:description", content: "Acesso seguro aos relatórios da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
+export const Route = createFileRoute("/convite")({ validateSearch: z.object({ token: z.string().optional() }), head: () => ({ meta: [{ title: "Convite à clínica — Dash Ávora" }, { name: "description", content: "Aceite seu convite de acesso à clínica." }, { property: "og:title", content: "Convite à clínica — Dash Ávora" }, { property: "og:description", content: "Acesso seguro aos relatórios da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }), component: Page });
 function Page() {
   const { token } = Route.useSearch();
   const { user } = useAuth();

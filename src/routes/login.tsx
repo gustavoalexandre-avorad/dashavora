@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/app/Logo";
+import brandBackground from "@/assets/avora-background.png.asset.json";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Entrar — Clinilytics" },
+      { title: "Entrar — Dash Ávora" },
       { name: "description", content: "Acesse sua plataforma de inteligência comercial." },
-      { property: "og:title", content: "Entrar — Clinilytics" },
+      { property: "og:title", content: "Entrar — Dash Ávora" },
       { property: "og:description", content: "Acesse sua plataforma de inteligência comercial." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -71,7 +72,7 @@ function LoginPage() {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="flex flex-col justify-between p-8 lg:p-12">
+      <div className="flex flex-col justify-between gap-10 p-8 lg:p-12">
         <Logo />
         <div className="mx-auto w-full max-w-sm">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -124,15 +125,11 @@ function LoginPage() {
         </div>
         <p className="text-xs text-muted-foreground">Dados tratados conforme a LGPD.</p>
       </div>
-      <div className="hidden border-l bg-surface lg:flex lg:items-center lg:justify-center lg:p-12">
-        <div className="w-full max-w-md space-y-3">
-          {[["Leads no período", "1.284"], ["Agendamentos", "412"], ["Valor vendido", "R$ 1,9 mi"]].map(([l, v], i) => (
-            <div key={l} className="rounded-lg border bg-card p-5 shadow-sm" style={{ marginLeft: i * 24 }}>
-              <div className="text-xs text-muted-foreground">{l}</div>
-              <div className="mt-1 text-2xl font-semibold tabular">{v}</div>
-            </div>
-          ))}
-          <p className="pt-4 text-sm text-muted-foreground">Ilustração. Seus números reais aparecem após conectar o Pipedrive.</p>
+      <div className="relative hidden overflow-hidden border-l bg-sidebar lg:block">
+        <img src={brandBackground.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-x-0 bottom-0 bg-sidebar/90 p-12 text-sidebar-foreground">
+          <p className="text-3xl font-semibold">Dash Ávora</p>
+          <p className="mt-2 text-sm text-sidebar-foreground/80">Inteligência comercial para clínicas.</p>
         </div>
       </div>
     </div>

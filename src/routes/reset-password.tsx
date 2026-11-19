@@ -10,9 +10,9 @@ import { Logo } from "@/components/app/Logo";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Redefinir senha — Clinilytics" },
+      { title: "Redefinir senha — Dash Ávora" },
       { name: "description", content: "Defina uma nova senha de acesso." },
-      { property: "og:title", content: "Redefinir senha — Clinilytics" },
+      { property: "og:title", content: "Redefinir senha — Dash Ávora" },
       { property: "og:description", content: "Defina uma nova senha de acesso." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

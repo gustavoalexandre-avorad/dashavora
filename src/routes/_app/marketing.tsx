@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brl, customValueToKeys, groupBy, num, pct, reachedStage } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/marketing")({
-  head: () => ({ meta: [{ title: "Marketing e Aquisição — Clinilytics" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Clinilytics" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Marketing e Aquisição — Dash Ávora" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Dash Ávora" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
