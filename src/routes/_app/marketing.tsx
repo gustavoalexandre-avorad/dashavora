@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { brl, customValueToKeys, groupBy, num, pct, reachedStage } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/marketing")({
-  head: () => ({ meta: [{ title: "Marketing e Aquisição — Clinilytics" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Clinilytics" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }] }),
+  head: () => ({ meta: [{ title: "Marketing e Aquisição — Clinilytics" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Clinilytics" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
@@ -51,8 +51,8 @@ function Page() {
               <SimpleTable rows={rows} cols={[
                 { label: "Origem", cell: (r) => r.key },
                 { label: "Leads", cell: (r) => num(r.total), align: "right" },
-                { label: "Agendamentos", cell: (r) => (r.scheduled === null ? "—" : num(r.scheduled)), align: "right" },
-                { label: "Comparecimentos", cell: (r) => (r.attended === null ? "—" : num(r.attended)), align: "right" },
+                { label: "Na etapa agendada", cell: (r) => (r.scheduled === null ? "—" : num(r.scheduled)), align: "right" },
+                { label: "Na etapa comparecida", cell: (r) => (r.attended === null ? "—" : num(r.attended)), align: "right" },
                 { label: "Vendas", cell: (r) => num(r.won), align: "right" },
                 { label: "Conversão", cell: (r) => pct(r.total ? r.won / r.total : 0), align: "right" },
                 { label: "Valor vendido", cell: (r) => brl(r.wonValue), align: "right" },

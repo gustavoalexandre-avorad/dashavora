@@ -13,9 +13,10 @@ export function DataGate({ children }: { children: (ds: DS & { data: NonNullable
   if (ds.ws.error) return <ErrorBox message={(ds.ws.error as Error).message} onRetry={() => ds.ws.refetch()} />;
   if (!ds.conn) return <ConnectCta />;
   if (ds.pd.isLoading) return <Loading />;
-  if (ds.pd.error) return <ErrorBox message={(ds.pd.error as Error).message} onRetry={ds.refresh} />;
+  if (ds.pd.error && !ds.data) return <ErrorBox message={(ds.pd.error as Error).message} onRetry={ds.refresh} />;
   if (!ds.data) return null;
   return <>
+    {ds.pd.error && <p role="alert" className="text-sm text-destructive">A atualização falhou. Exibindo a última leitura válida: {(ds.pd.error as Error).message}</p>}
     {ds.data.truncated && <p className="rounded-md border bg-accent px-3 py-2 text-xs text-accent-foreground">Exibindo os primeiros 5.000 negócios da conta.</p>}
     {children(ds as DS & { data: NonNullable<DS["data"]> })}
   </>;

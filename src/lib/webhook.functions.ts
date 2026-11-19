@@ -1,0 +1,22 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { z } from "zod";
+export const enableWebhook = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ connectionId: z.string().uuid() })).handler(async ({ context, data }) => {
+  const { data: conn } = await context.supabase.from("pipedrive_connections").select("*").eq("id", data.connectionId).maybeSingle();
+  if (!conn?.api_domain) throw new Error("Conexão indisponível.");
+  const { data: role } = await context.supabase.rpc("org_role_of", { _org: conn.organization_id, _user: context.userId });
+  if (role !== "owner" && role !== "manager") throw new Error("Somente gestores podem ativar eventos.");
+  if (conn.webhook_id) return { ok: true };
+  const { getAccess, redirectUriFor } = await import("./pipedrive.server");
+  const { webhookPassword } = await import("./webhook.server");
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const origin = new URL(redirectUriFor(new URL(getRequest().url).origin)).origin;
+  const access = await getAccess(conn.id, conn.api_domain);
+  const response = await fetch(`${access.apiDomain.replace(/\/$/, "")}/api/v1/webhooks`, { method: "POST", headers: { Authorization: `Bearer ${access.token}`, "Content-Type": "application/json" }, body: JSON.stringify({ subscription_url: `${origin}/api/public/pipedrive/events?connection=${conn.id}`, event_action: "*", event_object: "deal", version: "2.0", http_auth_user: "clinilytics", http_auth_password: await webhookPassword(conn.id) }) });
+  if (!response.ok) throw new Error(`Pipedrive [${response.status}]: ${await response.text()}`);
+  const body = await response.json() as { success: boolean; error?: string; data?: { id: number } };
+  if (!body.success || !body.data?.id) throw new Error(body.error ?? "Pipedrive não confirmou a assinatura.");
+  const { error } = await context.supabase.from("pipedrive_connections").update({ webhook_id: body.data.id }).eq("id", conn.id);
+  if (error) throw error;
+  return { ok: true };
+});

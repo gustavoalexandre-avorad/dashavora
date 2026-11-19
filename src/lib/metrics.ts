@@ -34,7 +34,8 @@ export interface CustomFilter {
 }
 
 export interface Filters {
-  pipelineId?: number | undefined;
+  pipelineId?: number | null | undefined;
+  stageId?: number | undefined;
   ownerId?: number | undefined;
   status?: DealStatus | undefined;
   from?: string | undefined; // YYYY-MM-DD
@@ -66,6 +67,7 @@ export function applyFilters(deals: Deal[], f: Filters): Deal[] {
   return deals.filter((d) => {
     if (d.status === "deleted") return false;
     if (f.pipelineId && d.pipelineId !== f.pipelineId) return false;
+    if (f.stageId && d.stageId !== f.stageId) return false;
     if (f.ownerId && d.ownerId !== f.ownerId) return false;
     if (f.status && d.status !== f.status) return false;
     const day = d.addTime.slice(0, 10);
@@ -120,16 +122,11 @@ export function previousPeriod(from: string, to: string): { from: string; to: st
   return { from: pf, to: pt };
 }
 
-/** Deals that reached a stage: current stage at/after it, or won (passed the whole pipeline). */
+/** Current stage only. Stage order is not evidence of past transitions. */
 export function reachedStage(deals: Deal[], stages: Stage[], stageId: number): number {
   const st = stages.find((s) => s.id === stageId);
   if (!st) return 0;
-  const orderOf = new Map(stages.map((s) => [s.id, s.order]));
-  return deals.filter((d) => {
-    if (d.pipelineId !== st.pipelineId) return false;
-    if (d.status === "won") return true;
-    return (orderOf.get(d.stageId) ?? -1) >= st.order;
-  }).length;
+  return deals.filter((d) => d.pipelineId === st.pipelineId && d.stageId === stageId && d.status !== "deleted").length;
 }
 
 export interface FunnelRow {
@@ -141,16 +138,14 @@ export interface FunnelRow {
 
 export function funnel(deals: Deal[], stages: Stage[], pipelineId: number): FunnelRow[] {
   const ps = stages.filter((s) => s.pipelineId === pipelineId).sort((a, b) => a.order - b.order);
-  let prev: number | null = null;
   return ps.map((s) => {
     const reached = reachedStage(deals, stages, s.id);
     const row = {
       stageId: s.id,
       name: s.name,
       reached,
-      conversionFromPrev: prev ? reached / prev : null,
+      conversionFromPrev: null,
     };
-    prev = reached;
     return row;
   });
 }
@@ -171,8 +166,9 @@ export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | n
     const k = keyFn(d);
     const keys = k === null || (Array.isArray(k) && k.length === 0) ? ["(sem valor)"] : Array.isArray(k) ? k : [k];
     for (const key of keys) {
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(d);
+      const list = map.get(key) ?? [];
+      list.push(d);
+      map.set(key, list);
     }
   }
   return [...map.entries()]

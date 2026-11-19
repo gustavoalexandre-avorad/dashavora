@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppComercialRouteImport } from './routes/_app/comercial'
@@ -22,6 +23,7 @@ import { Route as AppEquipeRouteImport } from './routes/_app/equipe'
 import { Route as AppFinanceiroRouteImport } from './routes/_app/financeiro'
 import { Route as AppMarketingRouteImport } from './routes/_app/marketing'
 import { Route as ApiPublicPipedriveCallbackRouteImport } from './routes/api/public/pipedrive/callback'
+import { Route as ApiPublicPipedriveEventsRouteImport } from './routes/api/public/pipedrive/events'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,6 +32,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConviteRoute = ConviteRouteImport.update({
+  id: '/convite',
+  path: '/convite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -88,9 +95,16 @@ const ApiPublicPipedriveCallbackRoute =
     path: '/api/public/pipedrive/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPipedriveEventsRoute =
+  ApiPublicPipedriveEventsRouteImport.update({
+    id: '/api/public/pipedrive/events',
+    path: '/api/public/pipedrive/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/comercial': typeof AppComercialRoute
@@ -102,9 +116,11 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AppFinanceiroRoute
   '/marketing': typeof AppMarketingRoute
   '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
+  '/api/public/pipedrive/events': typeof ApiPublicPipedriveEventsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/comercial': typeof AppComercialRoute
@@ -116,11 +132,13 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AppFinanceiroRoute
   '/marketing': typeof AppMarketingRoute
   '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
+  '/api/public/pipedrive/events': typeof ApiPublicPipedriveEventsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
+  '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/comercial': typeof AppComercialRoute
@@ -132,11 +150,13 @@ export interface FileRoutesById {
   '/_app/financeiro': typeof AppFinanceiroRoute
   '/_app/marketing': typeof AppMarketingRoute
   '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
+  '/api/public/pipedrive/events': typeof ApiPublicPipedriveEventsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/convite'
     | '/login'
     | '/reset-password'
     | '/comercial'
@@ -148,9 +168,11 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/marketing'
     | '/api/public/pipedrive/callback'
+    | '/api/public/pipedrive/events'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/convite'
     | '/login'
     | '/reset-password'
     | '/comercial'
@@ -162,10 +184,12 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/marketing'
     | '/api/public/pipedrive/callback'
+    | '/api/public/pipedrive/events'
   id:
     | '__root__'
     | '/'
     | '/_app'
+    | '/convite'
     | '/login'
     | '/reset-password'
     | '/_app/comercial'
@@ -177,14 +201,17 @@ export interface FileRouteTypes {
     | '/_app/financeiro'
     | '/_app/marketing'
     | '/api/public/pipedrive/callback'
+    | '/api/public/pipedrive/events'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
+  ConviteRoute: typeof ConviteRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicPipedriveCallbackRoute: typeof ApiPublicPipedriveCallbackRoute
+  ApiPublicPipedriveEventsRoute: typeof ApiPublicPipedriveEventsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -201,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/convite': {
+      id: '/convite'
+      path: '/convite'
+      fullPath: '/convite'
+      preLoaderRoute: typeof ConviteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -280,6 +314,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPipedriveCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/pipedrive/events': {
+      id: '/api/public/pipedrive/events'
+      path: '/api/public/pipedrive/events'
+      fullPath: '/api/public/pipedrive/events'
+      preLoaderRoute: typeof ApiPublicPipedriveEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -310,9 +351,11 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  ConviteRoute: ConviteRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicPipedriveCallbackRoute: ApiPublicPipedriveCallbackRoute,
+  ApiPublicPipedriveEventsRoute: ApiPublicPipedriveEventsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

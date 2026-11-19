@@ -14,6 +14,8 @@ export const Route = createFileRoute("/reset-password")({
       { name: "description", content: "Defina uma nova senha de acesso." },
       { property: "og:title", content: "Redefinir senha — Clinilytics" },
       { property: "og:description", content: "Defina uma nova senha de acesso." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ResetPassword,

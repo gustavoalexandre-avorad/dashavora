@@ -5,14 +5,14 @@ import { HBar, KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, groupBy, num } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/financeiro")({
-  head: () => ({ meta: [{ title: "Análises Financeiras — Clinilytics" }, { name: "description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:title", content: "Análises Financeiras — Clinilytics" }, { property: "og:description", content: "Valor vendido, ticket médio e evolução temporal." }] }),
+  head: () => ({ meta: [{ title: "Análises Financeiras — Clinilytics" }, { name: "description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:title", content: "Análises Financeiras — Clinilytics" }, { property: "og:description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
 function Page() {
   return (
     <>
-      <PageHeader title="Análises Financeiras" description="Valores de negócios ganhos." />
+      <PageHeader title="Análises Financeiras" description="Valor ganho atual dos negócios criados no período; não representa faturamento pela data da venda." />
       <DataGate>
         {({ data, deals, prevDeals }) => {
           const k = computeKpis(deals); const p = computeKpis(prevDeals);

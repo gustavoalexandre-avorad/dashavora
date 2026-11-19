@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { brl, customValueToKeys, groupBy, num, pct, type Deal, type GroupRow } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/construtor")({
-  head: () => ({ meta: [{ title: "Construtor de Relatórios — Clinilytics" }, { name: "description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:title", content: "Construtor de Relatórios — Clinilytics" }, { property: "og:description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }] }),
+  head: () => ({ meta: [{ title: "Construtor de Relatórios — Clinilytics" }, { name: "description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:title", content: "Construtor de Relatórios — Clinilytics" }, { property: "og:description", content: "Monte relatórios cruzando qualquer campo do Pipedrive com métricas comerciais." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
@@ -34,8 +34,9 @@ function Page() {
             { id: "month", label: "Mês de criação", fn: (d) => d.addTime.slice(0, 7) },
             ...data.fields.map((f) => ({ id: f.key, label: f.name, fn: (d: Deal) => customValueToKeys(d.custom[f.key] ?? null) })),
           ];
-          const D = dims.find((x) => x.id === dim) ?? dims[0]!;
-          const M = METRICS.find((m) => m.id === metric)!;
+          const D = dims.find((x) => x.id === dim) ?? dims[0];
+          const M = METRICS.find((m) => m.id === metric);
+          if (!D || !M) return null;
           const rows = groupBy(deals, D.fn).sort((a, b) => (b[metric] as number) - (a[metric] as number));
           return (
             <>

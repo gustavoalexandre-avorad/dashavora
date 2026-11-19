@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { CustomFilter, CustomOp } from "@/lib/metrics";
 import type { PipedriveData } from "@/lib/pipedrive.functions";
 import { PERIODS, useFilters } from "./data";
+import { changePipeline } from "@/lib/filter-state";
 
 const ALL = "__all";
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -22,7 +23,8 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
   data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
 }) {
   const { filters, setFilters } = useFilters();
-  const periodId = useMemo(() => PERIODS.find((p) => filters.from === daysAgo(p.days - 1))?.id ?? "custom", [filters.from]);
+  const periodId = useMemo(() => PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
+  const stages = data.stages.filter((s) => !filters.pipelineId || s.pipelineId === filters.pipelineId).sort((a, b) => a.order - b.order);
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
@@ -35,12 +37,16 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
       </Select>
       <Input type="date" className="h-8 w-[140px] text-xs" value={filters.from ?? ""} onChange={(e) => setFilters({ ...filters, from: e.target.value || undefined })} aria-label="De" />
       <Input type="date" className="h-8 w-[140px] text-xs" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value || undefined })} aria-label="Até" />
-      <Select value={String(filters.pipelineId ?? primaryPipelineId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, pipelineId: v === ALL ? undefined : Number(v) })}>
+      <Select value={String(filters.pipelineId ?? ALL)} onValueChange={(v) => setFilters(changePipeline(filters, v === ALL ? null : Number(v)))}>
         <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Todos os pipelines</SelectItem>
           {data.pipelines.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
         </SelectContent>
+      </Select>
+      <Select value={String(filters.stageId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, stageId: v === ALL ? undefined : Number(v) })}>
+        <SelectTrigger aria-label="Etapa" className="h-8 w-[170px] text-xs"><SelectValue placeholder="Etapa" /></SelectTrigger>
+        <SelectContent><SelectItem value={ALL}>Todas as etapas</SelectItem>{stages.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}</SelectContent>
       </Select>
       <Select value={String(filters.ownerId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, ownerId: v === ALL ? undefined : Number(v) })}>
         <SelectTrigger className="h-8 w-[160px] text-xs"><SelectValue placeholder="Responsável" /></SelectTrigger>
@@ -64,10 +70,12 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
         return (
           <span key={i} className="inline-flex h-8 items-center gap-1 rounded-md border bg-accent px-2 text-xs text-accent-foreground">
             {f?.name}: {Array.isArray(c.value) ? c.value.join(", ") : String(c.value)}
-            <button aria-label="Remover filtro" onClick={() => setFilters({ ...filters, custom: filters.custom!.filter((_, j) => j !== i) })}><X className="h-3 w-3" /></button>
+             <Button size="icon" variant="ghost" className="h-5 w-5" aria-label="Remover filtro" onClick={() => setFilters({ ...filters, custom: (filters.custom ?? []).filter((_, j) => j !== i) })}><X className="h-3 w-3" /></Button>
           </span>
         );
       })}
+      <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setFilters({ pipelineId: null })}><X className="h-3.5 w-3.5" />Limpar todos</Button>
+      {filters.from && filters.to && filters.from > filters.to && <span role="alert" className="text-xs text-destructive">A data inicial deve ser anterior à final.</span>}
       <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
         {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
         <Button size="sm" variant="outline" className="h-8" onClick={onRefresh} disabled={refreshing}>
@@ -90,9 +98,9 @@ function CustomFilters({ fields, deals }: { fields: PipedriveData["fields"]; dea
 
   const options = useMemo(() => {
     if (!field) return [];
-    if (field.options?.length) return field.options.map((o) => o.label);
     const s = new Set<string>();
-    for (const d of deals) { const v = d.custom[field.key]; if (Array.isArray(v)) v.forEach((x) => s.add(x)); }
+    field.options?.forEach((o) => s.add(o.label));
+    for (const d of deals) { const v = d.custom[field.key]; if (Array.isArray(v)) v.forEach((x) => s.add(x)); else if (v !== null && v !== undefined) s.add(String(v)); }
     return [...s];
   }, [field, deals]);
 
@@ -111,7 +119,7 @@ function CustomFilters({ fields, deals }: { fields: PipedriveData["fields"]; dea
       <PopoverContent className="w-80 space-y-3" align="start">
         <div className="text-sm font-medium">Filtrar por campo do Pipedrive</div>
         {fields.length === 0 && <p className="text-xs text-muted-foreground">Nenhum campo filtrável encontrado na conta.</p>}
-        <Select value={key} onValueChange={(v) => { setKey(v); const f = fields.find((x) => x.key === v); if (f) setOp(opsFor(f.type)[0]!.op); }}>
+        <Select value={key} onValueChange={(v) => { setKey(v); setSel([]); setText(""); const f = fields.find((x) => x.key === v); const first = f ? opsFor(f.type)[0] : undefined; if (first) setOp(first.op); }}>
           <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Escolha um campo" /></SelectTrigger>
           <SelectContent>{fields.map((f) => <SelectItem key={f.key} value={f.key}>{f.name}</SelectItem>)}</SelectContent>
         </Select>

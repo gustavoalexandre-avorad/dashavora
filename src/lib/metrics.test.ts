@@ -32,9 +32,19 @@ describe("metrics", () => {
     expect(f.map((d) => d.id)).toEqual([1, 3]);
   });
 
-  it("counts won deals as having reached every stage", () => {
+  it("counts current stages without fabricating historical transitions", () => {
     const rows = funnel(applyFilters(deals, {}), stages, 1);
-    expect(rows.map((r) => r.reached)).toEqual([4, 3, 2]);
+    expect(rows.map((r) => r.reached)).toEqual([1, 1, 2]);
+    expect(rows.every((r) => r.conversionFromPrev === null)).toBe(true);
+  });
+
+  it("combines period, pipeline, stage, owner, status and custom options", () => {
+    expect(applyFilters(deals, { from: "2026-03-01", to: "2026-03-31", pipelineId: 1, stageId: 3, ownerId: 1, status: "won", custom: [{ key: "trat", op: "in", value: ["Implante"] }] }).map((d) => d.id)).toEqual([1]);
+  });
+  it("handles numeric and date custom fields with inclusive limits", () => {
+    const items = [{ ...deals[0], custom: { amount: 20, date: "2026-03-10" } }] as Deal[];
+    expect(applyFilters(items, { custom: [{ key: "amount", op: "gte", value: 20 }, { key: "date", op: "lte", value: "2026-03-10" }] })).toHaveLength(1);
+    expect(applyFilters(items, { custom: [{ key: "amount", op: "gte", value: 21 }] })).toHaveLength(0);
   });
 
   it("returns null variation when the previous period is empty", () => {

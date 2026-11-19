@@ -38,6 +38,53 @@ export type Database = {
         }
         Relationships: []
       }
+      organization_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          organization_id: string
+          revoked_at: string | null
+          role: Database["public"]["Enums"]["org_role"]
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by: string
+          organization_id: string
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["org_role"]
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          organization_id?: string
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["org_role"]
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -104,6 +151,7 @@ export type Database = {
           scheduled_stage_id: number | null
           source_field_key: string | null
           status: string
+          webhook_id: number | null
         }
         Insert: {
           api_domain?: string | null
@@ -120,6 +168,7 @@ export type Database = {
           scheduled_stage_id?: number | null
           source_field_key?: string | null
           status?: string
+          webhook_id?: number | null
         }
         Update: {
           api_domain?: string | null
@@ -136,6 +185,7 @@ export type Database = {
           scheduled_stage_id?: number | null
           source_field_key?: string | null
           status?: string
+          webhook_id?: number | null
         }
         Relationships: [
           {
@@ -143,6 +193,53 @@ export type Database = {
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pipedrive_events: {
+        Row: {
+          action: string
+          connection_id: string
+          deal_id: number
+          event_key: string
+          id: string
+          occurred_at: string
+          previous_stage_id: number | null
+          received_at: string
+          stage_id: number | null
+          status: string | null
+        }
+        Insert: {
+          action: string
+          connection_id: string
+          deal_id: number
+          event_key: string
+          id?: string
+          occurred_at: string
+          previous_stage_id?: number | null
+          received_at?: string
+          stage_id?: number | null
+          status?: string | null
+        }
+        Update: {
+          action?: string
+          connection_id?: string
+          deal_id?: number
+          event_key?: string
+          id?: string
+          occurred_at?: string
+          previous_stage_id?: number | null
+          received_at?: string
+          stage_id?: number | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipedrive_events_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "pipedrive_connections"
             referencedColumns: ["id"]
           },
         ]
@@ -229,6 +326,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_organization_invitation: {
+        Args: { _hash: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

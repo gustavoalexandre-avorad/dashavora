@@ -5,14 +5,14 @@ import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/dashboard")({
-  head: () => ({ meta: [{ title: "Visão Geral — Clinilytics" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Clinilytics" }, { property: "og:description", content: "Indicadores executivos da clínica." }] }),
+  head: () => ({ meta: [{ title: "Visão Geral — Clinilytics" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Clinilytics" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
 
 function Dashboard() {
   return (
     <>
-      <PageHeader title="Visão Geral" description="Indicadores do período selecionado, comparados ao período anterior." />
+      <PageHeader title="Visão Geral" description="Negócios criados no período e seu estado atual, comparados à safra anterior." />
       <DataGate>
         {({ data, deals, prevDeals, conn, filters }) => {
           const k = computeKpis(deals);
@@ -23,15 +23,15 @@ function Dashboard() {
           const schP = sch ? reachedStage(prevDeals, data.stages, sch) : 0;
           const attC = att ? reachedStage(deals, data.stages, att) : null;
           const attP = att ? reachedStage(prevDeals, data.stages, att) : 0;
-          const pipelineId = filters.pipelineId ?? data.pipelines[0]?.id;
+          const pipelineId = filters.pipelineId;
           const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
           const months = byMonth(deals);
           return (
             <>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <KpiCard label="Total de leads" value={num(k.total)} current={k.total} previous={p.total} to="/marketing" />
-                <KpiCard label="Agendamentos" value={schC === null ? "—" : num(schC)} current={schC ?? undefined} previous={schP} hint={schC === null ? "mapear etapa em Conexões" : undefined} to={schC === null ? "/conexoes" : "/comercial"} />
-                <KpiCard label="Comparecimentos" value={attC === null ? "—" : num(attC)} current={attC ?? undefined} previous={attP} hint={attC === null ? "mapear etapa em Conexões" : undefined} to={attC === null ? "/conexoes" : "/comercial"} />
+                <KpiCard label="Na etapa de agendamento" value={schC === null ? "—" : num(schC)} current={schC ?? undefined} previous={schP} hint={schC === null ? "mapear etapa em Conexões" : undefined} to={schC === null ? "/conexoes" : "/comercial"} />
+                <KpiCard label="Na etapa de comparecimento" value={attC === null ? "—" : num(attC)} current={attC ?? undefined} previous={attP} hint={attC === null ? "mapear etapa em Conexões" : undefined} to={attC === null ? "/conexoes" : "/comercial"} />
                 <KpiCard label="Negócios ganhos" value={num(k.won)} current={k.won} previous={p.won} to="/comercial" />
                 <KpiCard label="Valor vendido" value={brl(k.wonValue)} current={k.wonValue} previous={p.wonValue} to="/financeiro" />
                 <KpiCard label="Ticket médio" value={brl(k.avgTicket)} current={k.avgTicket} previous={p.avgTicket} to="/financeiro" />
@@ -51,11 +51,11 @@ function Dashboard() {
                     </AreaChart>
                   </ResponsiveContainer>
                 </Panel>
-                <Panel title="Conversão entre etapas" className="lg:col-span-2" action={<Link to="/comercial" className="text-xs text-muted-foreground hover:text-foreground">Detalhes →</Link>}>
+                <Panel title="Distribuição atual por etapa" className="lg:col-span-2" action={<Link to="/comercial" className="text-xs text-muted-foreground hover:text-foreground">Detalhes →</Link>}>
                   <div className="space-y-2.5">
                     {fn.length === 0 && <p className="text-sm text-muted-foreground">Selecione um pipeline.</p>}
                     {fn.map((r) => {
-                      const max = fn[0]?.reached || 1;
+                      const max = Math.max(1, ...fn.map((stage) => stage.reached));
                       return (
                         <div key={r.stageId}>
                           <div className="flex justify-between text-xs"><span>{r.name}</span><span className="tabular text-muted-foreground">{num(r.reached)}{r.conversionFromPrev !== null && ` · ${pct(r.conversionFromPrev)}`}</span></div>

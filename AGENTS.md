@@ -34,3 +34,9 @@ use the editor.
 - Pipedrive OAuth tokens live only in `pipedrive_tokens` (no client grants), AES-GCM encrypted with TOKEN_ENCRYPTION_KEY. Why: tokens must never reach the browser.
 - Metrics are pure functions in `src/lib/metrics.ts` (tested), computed client-side over the fetched dataset so filters don't trigger new API calls. Why: respect Pipedrive rate limits.
 - Org isolation is enforced by RLS via `is_org_member`/`org_role_of`; platform admin role lives in `user_roles`.
+- The shared dataset provider computes filtered records once and resets connection-specific state through a scope key; explicit null means all pipelines, preventing implicit fallback.
+- Pipedrive reads use a bounded 60-second isolate-local cache after RLS authorization, with concurrent deduplication; do not persist CRM rows in the database.
+- Current stage occupancy is distinct from historical funnel conversion; only timestamped transition evidence may drive historical stage metrics.
+- Full datasets use authenticated JSON Response server functions to avoid serialization ceilings without truncation.
+- Invitations store hashed one-use tokens and verify confirmed recipient email atomically; membership roles never come from user metadata.
+- Prospective webhooks require connection-bound HMAC-derived Basic authentication and matching provider host/webhook ID; store only event evidence, not CRM replicas.

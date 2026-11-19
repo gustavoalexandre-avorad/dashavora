@@ -1,0 +1,19 @@
+import { expect, it } from "vitest";
+import { cohorts, conversionAverages, regression, monthlySeries } from "./analytics";
+import type { Deal } from "./metrics";
+const deal: Deal = { id: 1, title: "fixture", value: 100, status: "won", stageId: 1, pipelineId: 1, ownerId: 1, ownerName: "QA", addTime: "2026-01-01T00:00:00Z", wonTime: "2026-01-10T00:00:00Z", lostReason: null, activitiesCount: 0, orgName: null, personName: null, custom: {} };
+it("cohorts use actual creation/won times and do not mark immature windows as zero", () => {
+  const row = cohorts([deal], new Date("2026-01-20T00:00:00Z"))[0];
+  expect(row?.windows.map((w) => w.rate)).toEqual([0, 1, null, null, null]);
+});
+it("aggregated conversion differs from arithmetic mean", () => {
+  expect(conversionAverages([{ won: 1, total: 2 }, { won: 0, total: 8 }])).toEqual({ aggregated: 0.1, simple: 0.25 });
+});
+it("OLS recovers an exact trend and suppresses insufficient observations", () => {
+  expect(regression([{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 5 }, { x: 3, y: 7 }])).toEqual({ slope: 2, intercept: 1, r2: 1 });
+  expect(regression([{ x: 0, y: 1 }, { x: 1, y: 3 }])).toBeNull();
+});
+it("monthly time series include zero-opportunity months", () => {
+  expect(monthlySeries([deal], "2026-01-01", "2026-03-31").map((r) => r.leads)).toEqual([1, 0, 0]);
+  expect(monthlySeries([deal], "2026-01-01", "2026-03-31").map((r) => r.conversion)).toEqual([1, null, null]);
+});

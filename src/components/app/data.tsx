@@ -1,11 +1,12 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { getPipedriveData, getWorkspace } from "@/lib/pipedrive.functions";
+import { getPipedriveData, getWorkspace, type PipedriveData } from "@/lib/pipedrive.functions";
 import { applyFilters, previousPeriod, type Filters } from "@/lib/metrics";
 import { useAuth } from "@/hooks/useAuth";
+import { defaultFilters, scopedFilters } from "@/lib/filter-state";
+import { toast } from "sonner";
 
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 export const PERIODS = [
   { id: "30", label: "Últimos 30 dias", days: 30 },
   { id: "90", label: "Últimos 90 dias", days: 90 },
@@ -16,27 +17,45 @@ export const PERIODS = [
 export function useWorkspace() {
   const { user } = useAuth();
   const fn = useServerFn(getWorkspace);
-  return useQuery({ queryKey: ["workspace", user?.id], queryFn: () => fn(), enabled: !!user });
+  return useQuery({ queryKey: ["workspace", user?.id], queryFn: () => fn(), enabled: !!user, staleTime: 60_000, refetchInterval: 60_000 });
 }
 
 export function usePipedrive(connectionId: string | undefined) {
+  const { user } = useAuth();
   const fn = useServerFn(getPipedriveData);
   return useQuery({
-    queryKey: ["pipedrive", connectionId],
-    queryFn: () => fn({ data: { connectionId: connectionId! } }),
-    enabled: !!connectionId,
+    queryKey: ["pipedrive", connectionId, user?.id],
+    queryFn: async () => {
+      if (!connectionId) throw new Error("Conexão não selecionada");
+      const response = await fn({ data: { connectionId } });
+      if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
+      return await response.json() as PipedriveData;
+    },
+    enabled: !!connectionId && !!user,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
     retry: 1,
+    refetchInterval: 5 * 60 * 1000,
+    refetchIntervalInBackground: false,
   });
 }
 
 interface FilterCtx { filters: Filters; setFilters: (f: Filters) => void }
 const Ctx = createContext<FilterCtx | null>(null);
+const DatasetCtx = createContext<ReturnType<typeof useSharedDataset> | null>(null);
 
 export function FiltersProvider({ children }: { children: ReactNode }) {
-  const [filters, setFilters] = useState<Filters>({ from: daysAgo(89), to: daysAgo(0) });
-  return <Ctx.Provider value={{ filters, setFilters }}>{children}</Ctx.Provider>;
+  const ws = useWorkspace();
+  const conn = ws.data?.activeConnection;
+  const scope = `${ws.data?.activeOrgId ?? ""}:${conn?.id ?? ""}`;
+  const [state, setState] = useState({ scope, filters: defaultFilters() });
+  const filters = useMemo(() => scopedFilters(state, scope, conn?.primary_pipeline_id), [state, scope, conn?.primary_pipeline_id]);
+  const setFilters = (next: Filters) => setState({ scope, filters: next });
+  return <Ctx.Provider value={{ filters, setFilters }}><DatasetProvider key={scope}>{children}</DatasetProvider></Ctx.Provider>;
+}
+function DatasetProvider({ children }: { children: ReactNode }) {
+  const dataset = useSharedDataset();
+  return <DatasetCtx.Provider value={dataset}>{children}</DatasetCtx.Provider>;
 }
 export function useFilters() {
   const c = useContext(Ctx);
@@ -44,14 +63,17 @@ export function useFilters() {
   return c;
 }
 
-export function useDataset() {
+function useSharedDataset() {
+  const { user } = useAuth();
+  const read = useServerFn(getPipedriveData);
+  const [manualRefreshing, setManualRefreshing] = useState(false);
   const ws = useWorkspace();
   const conn = ws.data?.activeConnection ?? null;
   const pd = usePipedrive(conn?.id);
   const { filters } = useFilters();
   const qc = useQueryClient();
   const effective = useMemo<Filters>(
-    () => ({ ...filters, pipelineId: filters.pipelineId ?? conn?.primary_pipeline_id ?? undefined }),
+    () => filters,
     [filters, conn?.primary_pipeline_id],
   );
   const deals = useMemo(() => (pd.data ? applyFilters(pd.data.deals, effective) : []), [pd.data, effective]);
@@ -63,12 +85,28 @@ export function useDataset() {
     ws,
     conn,
     pd,
+    refreshing: pd.isFetching || manualRefreshing,
     data: pd.data,
     deals,
     prevDeals,
     filters: effective,
-    refresh: () => qc.invalidateQueries({ queryKey: ["pipedrive", conn?.id] }),
+    refresh: async () => {
+      if (!conn) return;
+      setManualRefreshing(true);
+      try {
+        const response = await read({ data: { connectionId: conn.id, force: true } });
+        if (!response.ok) throw new Error(`Atualização falhou [${response.status}]`);
+        const data = await response.json() as PipedriveData;
+        qc.setQueryData(["pipedrive", conn.id, user?.id], data);
+      } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível atualizar. Dados anteriores preservados."); }
+      finally { setManualRefreshing(false); }
+    },
   };
+}
+export function useDataset() {
+  const dataset = useContext(DatasetCtx);
+  if (!dataset) throw new Error("DatasetProvider missing");
+  return dataset;
 }
 
 export const dealUrl = (domain: string | null | undefined, id: number) =>

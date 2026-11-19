@@ -3,9 +3,10 @@ import { DataGate } from "@/components/app/DataGate";
 import { dealUrl } from "@/components/app/data";
 import { ExtLink, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { brl, funnel, groupBy, num, pct } from "@/lib/metrics";
+import { StrategicReports } from "@/components/app/StrategicReports";
 
 export const Route = createFileRoute("/_app/comercial")({
-  head: () => ({ meta: [{ title: "Relatórios Comerciais — Clinilytics" }, { name: "description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:title", content: "Relatórios Comerciais — Clinilytics" }, { property: "og:description", content: "Conversão por etapa, por responsável e motivos de perda." }] }),
+  head: () => ({ meta: [{ title: "Relatórios Comerciais — Clinilytics" }, { name: "description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:title", content: "Relatórios Comerciais — Clinilytics" }, { property: "og:description", content: "Conversão por etapa, por responsável e motivos de perda." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
@@ -15,7 +16,7 @@ function Page() {
       <PageHeader title="Relatórios Comerciais" description="Conversão, fechamento e motivos de perda." />
       <DataGate>
         {({ data, deals, filters }) => {
-          const pipelineId = filters.pipelineId ?? data.pipelines[0]?.id;
+          const pipelineId = filters.pipelineId;
           const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
           const owners = groupBy(deals, (d) => d.ownerName);
           const lost = groupBy(deals.filter((d) => d.status === "lost"), (d) => d.lostReason);
@@ -23,11 +24,11 @@ function Page() {
           return (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Conversão por etapa">
+                <Panel title="Distribuição atual por etapa">
+                  <p className="mb-3 text-xs text-muted-foreground">Etapa atual não comprova passagem por etapas anteriores. Conversões históricas exigem registros de transição.</p>
                   <SimpleTable rows={fn} cols={[
                     { label: "Etapa", cell: (r) => r.name },
-                    { label: "Alcançaram", cell: (r) => num(r.reached), align: "right" },
-                    { label: "Conv. da anterior", cell: (r) => (r.conversionFromPrev === null ? "—" : pct(r.conversionFromPrev)), align: "right" },
+                    { label: "Nesta etapa", cell: (r) => num(r.reached), align: "right" },
                   ]} />
                 </Panel>
                 <Panel title="Motivos de perda">
@@ -52,6 +53,7 @@ function Page() {
                   { label: "Criado em", cell: (d) => new Date(d.addTime).toLocaleDateString("pt-BR"), align: "right" },
                 ]} empty="Todos os negócios abertos têm atividades." />
               </Panel>
+              <StrategicReports deals={deals} filters={filters} fetchedAt={data.fetchedAt} />
             </>
           );
         }}

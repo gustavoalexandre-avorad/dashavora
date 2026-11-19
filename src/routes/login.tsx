@@ -15,6 +15,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Acesse sua plataforma de inteligência comercial." },
       { property: "og:title", content: "Entrar — Clinilytics" },
       { property: "og:description", content: "Acesse sua plataforma de inteligência comercial." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LoginPage,
@@ -33,7 +35,11 @@ function LoginPage() {
   const [sent, setSent] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) navigate({ to: "/dashboard" });
+    if (user) {
+      const token = sessionStorage.getItem("pendingInvitation");
+      if (token) navigate({ to: "/convite", search: { token } });
+      else navigate({ to: "/dashboard" });
+    }
   }, [user, navigate]);
 
   async function submit(e: React.FormEvent) {

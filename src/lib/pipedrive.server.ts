@@ -1,4 +1,8 @@
 import { encrypt, decrypt } from "./crypto.server";
+import { createShortCache } from "./short-cache";
+import type { PipedriveData } from "./pipedrive.functions";
+
+export const datasetCache = createShortCache<PipedriveData>(60_000);
 
 export function pipedriveConfig() {
   const clientId = process.env["PIPEDRIVE_CLIENT_ID"];
@@ -67,17 +71,24 @@ export async function getAccess(connectionId: string, apiDomain: string) {
   return { token: t.access_token, apiDomain: t.api_domain };
 }
 
-export async function pdGet<T>(access: { token: string; apiDomain: string }, path: string, params: Record<string, string | number> = {}): Promise<T> {
-  const url = new URL(`${access.apiDomain.replace(/\/$/, "")}/api/v1${path}`);
+export async function pdGet<T>(access: { token: string; apiDomain: string }, path: string, params: Record<string, string | number> = {}, version: "v1" | "v2" = "v1"): Promise<T> {
+  const url = new URL(`${access.apiDomain.replace(/\/$/, "")}/api/${version}${path}`);
+  if (url.protocol !== "https:" || !url.hostname.endsWith(".pipedrive.com")) throw new Error("Domínio Pipedrive inválido");
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${access.token}` } });
-    if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+    const started = Date.now();
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${access.token}` }, signal: AbortSignal.timeout(25_000) });
+    console.info("pipedrive_request", { path, version, status: res.status, durationMs: Date.now() - started, attempt });
+    if (res.status === 429 || res.status >= 500) {
+      if (attempt === 2) throw new Error(`Pipedrive respondeu [${res.status}]: ${(await res.text()).slice(0, 300)}`);
+      const retryAfter = Number(res.headers.get("retry-after"));
+      await new Promise((r) => setTimeout(r, Math.min(10_000, retryAfter > 0 ? retryAfter * 1000 : 1000 * 2 ** attempt)));
       continue;
     }
     if (!res.ok) throw new Error(`Pipedrive respondeu [${res.status}]: ${(await res.text()).slice(0, 300)}`);
-    return res.json() as Promise<T>;
+    const body = await res.json() as T & { success?: boolean; error?: string };
+    if (body.success === false) throw new Error(`Pipedrive recusou a leitura: ${body.error ?? "erro não informado"}`);
+    return body;
   }
   throw new Error("Limite de requisições do Pipedrive atingido. Tente novamente em instantes.");
 }

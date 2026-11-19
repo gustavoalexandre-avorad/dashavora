@@ -6,9 +6,10 @@ import { PageHeader, Panel } from "@/components/app/ui";
 import { useWorkspace } from "@/components/app/data";
 import { useAuth } from "@/hooks/useAuth";
 import { setActive } from "@/lib/pipedrive.functions";
+import { MembersPanel } from "@/components/app/MembersPanel";
 
 export const Route = createFileRoute("/_app/configuracoes")({
-  head: () => ({ meta: [{ title: "Configurações — Clinilytics" }, { name: "description", content: "Conta, clínica e preferências." }, { property: "og:title", content: "Configurações — Clinilytics" }, { property: "og:description", content: "Conta, clínica e preferências." }] }),
+  head: () => ({ meta: [{ title: "Configurações — Clinilytics" }, { name: "description", content: "Conta, clínica e preferências." }, { property: "og:title", content: "Configurações — Clinilytics" }, { property: "og:description", content: "Conta, clínica e preferências." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
@@ -34,6 +35,7 @@ function Page() {
           <SelectContent>{ws.data?.orgs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name} · {ROLE[o.role]}</SelectItem>)}</SelectContent>
         </Select>
       </Panel>
+      {ws.data?.activeOrgId && (ws.data.role === "owner" || ws.data.role === "manager") && <MembersPanel key={ws.data.activeOrgId} organizationId={ws.data.activeOrgId} role={ws.data.role} />}
     </>
   );
 }

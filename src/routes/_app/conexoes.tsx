@@ -11,10 +11,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PageHeader, Panel } from "@/components/app/ui";
 import { usePipedrive, useWorkspace } from "@/components/app/data";
 import { disconnectPipedrive, setActive, startPipedriveOAuth, updateConnectionMapping } from "@/lib/pipedrive.functions";
+import { enableWebhook } from "@/lib/webhook.functions";
 
 export const Route = createFileRoute("/_app/conexoes")({
   validateSearch: z.object({ conectado: z.string().optional(), erro: z.string().optional() }),
-  head: () => ({ meta: [{ title: "Conexões Pipedrive — Clinilytics" }, { name: "description", content: "Conecte e configure contas Pipedrive." }, { property: "og:title", content: "Conexões Pipedrive — Clinilytics" }, { property: "og:description", content: "Conecte e configure contas Pipedrive." }] }),
+  head: () => ({ meta: [{ title: "Conexões Pipedrive — Clinilytics" }, { name: "description", content: "Conecte e configure contas Pipedrive." }, { property: "og:title", content: "Conexões Pipedrive — Clinilytics" }, { property: "og:description", content: "Conecte e configure contas Pipedrive." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Page,
 });
 
@@ -35,6 +36,7 @@ function Page() {
   const update = useServerFn(updateConnectionMapping);
   const remove = useServerFn(disconnectPipedrive);
   const activate = useServerFn(setActive);
+  const enableEvents = useServerFn(enableWebhook);
   const conn = ws.data?.activeConnection ?? null;
   const pd = usePipedrive(conn?.id);
   const canManage = ws.data?.role === "owner" || ws.data?.role === "manager";
@@ -50,7 +52,9 @@ function Page() {
 
   async function connect() {
     try {
-      const { url } = await start({ data: { organizationId: ws.data!.activeOrgId! } });
+      const organizationId = ws.data?.activeOrgId;
+      if (!organizationId) throw new Error("Selecione uma clínica.");
+      const { url } = await start({ data: { organizationId } });
       window.location.href = url;
     } catch (e) {
       toast.error((e as Error).message);
@@ -103,6 +107,7 @@ function Page() {
             <div><dt className="text-xs text-muted-foreground">Conectado em</dt><dd>{new Date(c.created_at).toLocaleDateString("pt-BR")}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Última leitura</dt><dd>{c.last_synced_at ? new Date(c.last_synced_at).toLocaleString("pt-BR") : "—"}</dd></div>
           </dl>
+          {canManage && <div className="mt-4"><Button size="sm" variant="outline" disabled={!!c.webhook_id} onClick={async () => { try { await enableEvents({ data: { connectionId: c.id } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); toast.success("Coleta de eventos futuros ativada"); } catch (e) { toast.error((e as Error).message); } }}>{c.webhook_id ? "Eventos futuros ativados" : "Ativar eventos futuros"}</Button></div>}
         </Panel>
       ))}
 
@@ -112,7 +117,7 @@ function Page() {
           <div className="grid gap-4 sm:grid-cols-2">
             <MapSelect label="Pipeline principal" value={conn.primary_pipeline_id} disabled={!canManage}
               options={pd.data.pipelines.map((p) => ({ v: String(p.id), l: p.name }))}
-              onChange={(v) => save({ connectionId: conn.id, primary_pipeline_id: v ? Number(v) : null })} />
+              onChange={(v) => save({ connectionId: conn.id, primary_pipeline_id: v ? Number(v) : null, scheduled_stage_id: null, attended_stage_id: null })} />
             <MapSelect label="Campo de origem do lead" value={conn.source_field_key} disabled={!canManage}
               options={pd.data.fields.map((f) => ({ v: f.key, l: f.name }))}
               onChange={(v) => save({ connectionId: conn.id, source_field_key: v })} />

@@ -77,7 +77,7 @@ function Shell() {
         </div>
         {showFilters && ds.data && (
           <div className="sticky top-0 z-10">
-            <FiltersBar data={ds.data} fetchedAt={ds.data.fetchedAt} onRefresh={ds.refresh} refreshing={ds.pd.isFetching} primaryPipelineId={ds.conn?.primary_pipeline_id} />
+            <FiltersBar data={ds.data} fetchedAt={ds.data.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} primaryPipelineId={ds.conn?.primary_pipeline_id} />
           </div>
         )}
         <main className="mx-auto max-w-7xl space-y-6 p-6"><Outlet /></main>
