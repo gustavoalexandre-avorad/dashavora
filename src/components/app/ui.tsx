@@ -34,9 +34,9 @@ export function Panel({ title, children, className, action }: { title?: string; 
 }
 
 export function KpiCard({ label, value, current, previous, format, to, hint, invert }: {
-  label: string; value: string; current?: number | undefined; previous?: number | undefined; format?: string; to?: string; hint?: string | undefined; invert?: boolean;
+  label: string; value: string; current?: number | null | undefined; previous?: number | null | undefined; format?: string; to?: string; hint?: string | undefined; invert?: boolean;
 }) {
-  const ch = current !== undefined && previous !== undefined ? pctChange(current, previous) : null;
+  const ch = current != null && previous != null ? pctChange(current, previous) : null;
   const up = ch !== null && ch >= 0;
   const good = invert ? !up : up;
   const body = (

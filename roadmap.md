@@ -1,4 +1,7 @@
 # Evolução da plataforma
+- [x] Novo escopo recebido: evolução avançada em sete fases, sem reconstrução nem alteração do OAuth.
+- [x] Fase 1: auditoria de disponibilidade documentada, catálogo de 15 métricas compartilhado, denominadores ausentes diferenciados de zero e deduplicação de IDs/opções; 25 testes aprovados, construtor e painel verificados com dados reais em computador/celular.
+- Fases seguintes, em entregas progressivas: filtros e desempenho; comercial/marketing/CRC/equipe; financeiro/agendamentos/atividades; safras/cruzamentos/tendências; construtor salvo; refinamento/exportação/documentação. Não serão implementadas simultaneamente, conforme o escopo.
 - [x] Corrigidos filtros combinados, etapa, limpeza e isolamento de estado; testes de permissões e indicadores.
 - [x] Leitura completa de 28.027 negócios ativos/arquivados, sem corte de 5.000; cache curto e transferência corrigida.
 - [x] Atualização periódica e preservação dos dados anteriores em caso de erro.

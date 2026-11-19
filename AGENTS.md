@@ -33,6 +33,7 @@ use the editor.
 - Pipedrive is the source of truth: deals/stages/users/fields are read live via `src/lib/pipedrive.functions.ts`, never replicated into the database. Why: spec forbids a second CRM.
 - Pipedrive OAuth tokens live only in `pipedrive_tokens` (no client grants), AES-GCM encrypted with TOKEN_ENCRYPTION_KEY. Why: tokens must never reach the browser.
 - Metrics are pure functions in `src/lib/metrics.ts` (tested), computed client-side over the fetched dataset so filters don't trigger new API calls. Why: respect Pipedrive rate limits.
+- Metric definitions and aggregation live in `src/lib/semantic-metrics.ts`, reused by existing KPI/group adapters; undefined denominators return null and IDs/options are deduplicated. Why: keep identical measures consistent across views without inventing missing data.
 - Org isolation is enforced by RLS via `is_org_member`/`org_role_of`; platform admin role lives in `user_roles`.
 - The shared dataset provider computes filtered records once and resets connection-specific state through a scope key; explicit null means all pipelines, preventing implicit fallback.
 - Pipedrive reads use a bounded 60-second isolate-local cache after RLS authorization, with concurrent deduplication; do not persist CRM rows in the database.

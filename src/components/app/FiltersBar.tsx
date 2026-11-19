@@ -28,6 +28,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
+      <span className="text-xs text-muted-foreground">Período por criação</span>
       <Select value={periodId} onValueChange={(v) => { const p = PERIODS.find((x) => x.id === v); if (p) setFilters({ ...filters, from: daysAgo(p.days - 1), to: daysAgo(0) }); }}>
         <SelectTrigger className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
         <SelectContent>

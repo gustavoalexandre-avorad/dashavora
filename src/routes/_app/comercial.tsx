@@ -45,13 +45,13 @@ function Page() {
                   { label: "Valor vendido", cell: (r) => brl(r.wonValue), align: "right" },
                 ]} />
               </Panel>
-              <Panel title={`Negócios abertos sem atividades (${noAct.length})`}>
+              <Panel title={`Negócios abertos sem atividades concluídas (${noAct.length})`}>
                 <SimpleTable rows={noAct.slice(0, 50)} cols={[
                   { label: "Negócio", cell: (d) => <ExtLink href={dealUrl(data.companyDomain, d.id)}>{d.title}</ExtLink> },
                   { label: "Responsável", cell: (d) => d.ownerName },
                   { label: "Etapa", cell: (d) => data.stages.find((s) => s.id === d.stageId)?.name ?? "—" },
                   { label: "Criado em", cell: (d) => new Date(d.addTime).toLocaleDateString("pt-BR"), align: "right" },
-                ]} empty="Todos os negócios abertos têm atividades." />
+                ]} empty="Todos os negócios abertos têm atividades concluídas." />
               </Panel>
               <StrategicReports deals={deals} filters={filters} fetchedAt={data.fetchedAt} />
             </>

@@ -1,3 +1,5 @@
+import { semanticMetrics, uniqueDeals } from "./semantic-metrics";
+
 export type DealStatus = "open" | "won" | "lost" | "deleted";
 export type CustomValue = string | number | string[] | null;
 
@@ -64,7 +66,7 @@ function matchCustom(v: CustomValue, f: CustomFilter): boolean {
 }
 
 export function applyFilters(deals: Deal[], f: Filters): Deal[] {
-  return deals.filter((d) => {
+  return uniqueDeals(deals).filter((d) => {
     if (d.status === "deleted") return false;
     if (f.pipelineId && d.pipelineId !== f.pipelineId) return false;
     if (f.stageId && d.stageId !== f.stageId) return false;
@@ -84,25 +86,22 @@ export interface Kpis {
   lost: number;
   open: number;
   wonValue: number;
-  avgTicket: number;
-  conversion: number; // won / total
-  closeRate: number; // won / (won + lost)
+  avgTicket: number | null;
+  conversion: number | null; // won / total
+  closeRate: number | null; // won / (won + lost)
 }
 
 export function computeKpis(deals: Deal[]): Kpis {
-  const won = deals.filter((d) => d.status === "won");
-  const lost = deals.filter((d) => d.status === "lost").length;
-  const wonValue = won.reduce((s, d) => s + d.value, 0);
-  const total = deals.length;
+  const m = semanticMetrics(deals);
   return {
-    total,
-    won: won.length,
-    lost,
-    open: deals.filter((d) => d.status === "open").length,
-    wonValue,
-    avgTicket: won.length ? wonValue / won.length : 0,
-    conversion: total ? won.length / total : 0,
-    closeRate: won.length + lost ? won.length / (won.length + lost) : 0,
+    total: m.total ?? 0,
+    won: m.won ?? 0,
+    lost: m.lost ?? 0,
+    open: m.open ?? 0,
+    wonValue: m.wonValue ?? 0,
+    avgTicket: m.avgTicket,
+    conversion: m.conversion,
+    closeRate: m.closeRate,
   };
 }
 
@@ -156,16 +155,16 @@ export interface GroupRow {
   won: number;
   lost: number;
   wonValue: number;
-  avgTicket: number;
-  closeRate: number;
+  avgTicket: number | null;
+  closeRate: number | null;
 }
 
 export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | null): GroupRow[] {
   const map = new Map<string, Deal[]>();
-  for (const d of deals) {
+  for (const d of uniqueDeals(deals)) {
     const k = keyFn(d);
     const keys = k === null || (Array.isArray(k) && k.length === 0) ? ["(sem valor)"] : Array.isArray(k) ? k : [k];
-    for (const key of keys) {
+    for (const key of new Set(keys)) {
       const list = map.get(key) ?? [];
       list.push(d);
       map.set(key, list);
@@ -199,7 +198,7 @@ export function customValueToKeys(v: CustomValue): string[] | null {
   return Array.isArray(v) ? v : [String(v)];
 }
 
-export const brl = (n: number) =>
-  n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-export const pct = (n: number) => `${(n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+export const brl = (n: number | null) =>
+  n === null ? "—" : n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+export const pct = (n: number | null) => n === null ? "—" : `${(n * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 export const num = (n: number) => n.toLocaleString("pt-BR");
