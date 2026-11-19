@@ -14,6 +14,60 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_reports: {
+        Row: {
+          config: Json
+          connection_id: string
+          created_at: string
+          id: string
+          name: string
+          on_dashboard: boolean
+          organization_id: string
+          shared: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          connection_id: string
+          created_at?: string
+          id?: string
+          name: string
+          on_dashboard?: boolean
+          organization_id: string
+          shared?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          connection_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          on_dashboard?: boolean
+          organization_id?: string
+          shared?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analytics_reports_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "pipedrive_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analytics_reports_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       oauth_states: {
         Row: {
           created_at: string

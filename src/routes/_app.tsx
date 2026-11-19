@@ -15,6 +15,7 @@ const NAV = [
   { to: "/comercial", label: "Relatórios Comerciais", icon: BarChart3 },
   { to: "/marketing", label: "Marketing e Aquisição", icon: Megaphone },
   { to: "/equipe", label: "Equipe e Produtividade", icon: Users },
+  { to: "/atividades", label: "Atividades e SLA", icon: Users },
   { to: "/financeiro", label: "Análises Financeiras", icon: Coins },
   { to: "/construtor", label: "Construtor de Relatórios", icon: Wrench },
 ] as const;
@@ -80,7 +81,7 @@ function Shell() {
             <FiltersBar data={ds.data} fetchedAt={ds.data.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} primaryPipelineId={ds.conn?.primary_pipeline_id} />
           </div>
         )}
-        <main className="mx-auto max-w-7xl space-y-6 p-6"><Outlet /></main>
+        <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-6"><Outlet /></main>
       </div>
     </div>
   );

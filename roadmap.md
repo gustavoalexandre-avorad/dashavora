@@ -1,4 +1,8 @@
 # Evolução da plataforma
+- [x] Entrega atual: cruzamentos de duas dimensões, seis visualizações compatíveis, comparativos por grupo, detalhamento paginado, CSV/XLSX, relatórios salvos pessoais/compartilhados e dashboard; 16 análises predefinidas nos módulos existentes e safras interativas. Fluxos de salvamento/reabertura/compartilhamento/exclusão, exportação e dashboard verificados com conta conectada.
+- [x] Atividades reais lidas sob demanda, com cache separado: registradas, concluídas, atrasadas hoje, conclusão no prazo com datas válidas e negócios sem atividade futura; não confundir com contato efetivo. Página verificada com 9.270 atividades da safra selecionada.
+- Limites do escopo completo ainda não implementados: pessoas como fonte independente, filtros pela execução/fechamento, metas SLA persistidas, gráficos de dispersão/distribuição e dashboard com ordenação individual. Não tratar esta entrega como conclusão integral das sete fases.
+- [ ] Agendamentos/comparecimentos históricos e contato efetivo: precisam de mapeamento de datas/eventos confiáveis na conta, não podem ser inferidos de atividades concluídas.
 - [x] Identidade Dash Ávora aplicada com logo fornecida, paleta laranja/azul-petróleo, títulos e favicon; OAuth preservado.
 - [x] Novo escopo recebido: evolução avançada em sete fases, sem reconstrução nem alteração do OAuth.
 - [x] Fase 1: auditoria de disponibilidade documentada, catálogo de 15 métricas compartilhado, denominadores ausentes diferenciados de zero e deduplicação de IDs/opções; 25 testes aprovados, construtor e painel verificados com dados reais em computador/celular.
@@ -12,5 +16,5 @@
   - [ ] Aceitação ponta a ponta por destinatário: aguarda conta confirmada destinatária; não alterar usuários reais para simular.
   - Perfil operacional: todos os relatórios, sem gestão de membros ou conexões.
 - [x] Safras por semana/mês/trimestre, janelas maduras, médias agregada/simples e regressão sem projeções enganosas.
-- [ ] Conversões históricas entre etapas e comparativos avançados de origem: dependem de eventos reais acumulados; etapa atual não comprova passagem anterior.
+- [ ] Conversões históricas entre etapas: dependem de eventos reais acumulados; etapa atual não comprova passagem anterior. Comparativos de origem sobre dados atuais já estão disponíveis.
 - [x] Validados painel, filtro de etapa persistente, relatório de safras e convites; 19 testes passaram.

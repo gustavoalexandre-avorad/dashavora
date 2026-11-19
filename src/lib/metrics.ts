@@ -7,6 +7,7 @@ export interface Deal {
   id: number;
   title: string;
   value: number;
+  currency?: string;
   status: DealStatus;
   stageId: number;
   pipelineId: number;

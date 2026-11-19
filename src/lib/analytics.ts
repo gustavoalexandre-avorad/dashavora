@@ -1,6 +1,20 @@
 import type { Deal } from "./metrics";
 
 const DAY = 86400000;
+export function cohortKey(addTime: string, grouping: "week" | "month" | "quarter") {
+  const date = new Date(addTime.replace(" ", "T"));
+  if (!Number.isFinite(date.getTime())) return null;
+  if (grouping === "quarter") return `${date.getUTCFullYear()}-T${Math.floor(date.getUTCMonth() / 3) + 1}`;
+  if (grouping === "week") { date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7); return date.toISOString().slice(0, 10); }
+  return addTime.slice(0, 7);
+}
+export function cohortWindowDeals(deals: Deal[], key: string, grouping: "week" | "month" | "quarter", days: number) {
+  return deals.filter(d => {
+    if (cohortKey(d.addTime, grouping) !== key || d.status !== "won" || !d.wonTime) return false;
+    const elapsed = new Date(d.wonTime.replace(" ", "T")).getTime() - new Date(d.addTime.replace(" ", "T")).getTime();
+    return Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= days * DAY;
+  });
+}
 export function cohorts(deals: Deal[], now: Date, grouping: "week" | "month" | "quarter" = "month") {
   const buckets = new Map<string, Deal[]>();
   for (const deal of deals) {

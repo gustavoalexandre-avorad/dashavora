@@ -36,6 +36,20 @@
       "when": 1795118879383,
       "tag": "0004_org_invites_and_prospective_events",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795122252837,
+      "tag": "0005_saved_analytics_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795122277548,
+      "tag": "0006_correct_report_scope_arguments",
+      "breakpoints": true
     }
   ]
 }

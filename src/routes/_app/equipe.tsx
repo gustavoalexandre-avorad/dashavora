@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { brl, groupBy, num, pct } from "@/lib/metrics";
@@ -35,6 +36,7 @@ function Page() {
                   { label: "Vendido", cell: (r) => brl(r.wonValue), align: "right" },
                 ]} />
               </Panel>
+              <ModuleAnalysis presets={[{label:"Conversão individual",config:{dimension:"owner",column:"none",metric:"conversion",view:"bar"}},{label:"Pipeline × responsável",config:{dimension:"pipeline",column:"owner",metric:"wonValue",view:"matrix"}},{label:"Tempo de fechamento",config:{dimension:"owner",column:"none",metric:"medianSalesDays",view:"bar"}},{label:"Atividades vinculadas",config:{dimension:"owner",column:"none",metric:"activitiesPerDeal",view:"bar"}}]} />
             </>
           );
         }}

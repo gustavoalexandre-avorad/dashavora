@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { EmptyState, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -59,6 +60,7 @@ function Page() {
                 { label: "Ticket médio", cell: (r) => brl(r.avgTicket), align: "right" },
               ]} />
             </Panel>
+            <ModuleAnalysis key={field.key} presets={[{label:"Conversão por origem",config:{dimension:field.key,column:"none",metric:"conversion",view:"bar"}},{label:"Origem × responsável",config:{dimension:field.key,column:"owner",metric:"wonValue",view:"matrix"}},{label:"Perdas por origem",config:{dimension:field.key,column:"lossReason",metric:"lost",view:"matrix"}},{label:"Tempo até venda",config:{dimension:field.key,column:"none",metric:"meanSalesDays",view:"bar"}}]} />
           </>
         );
       }}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { dealUrl } from "@/components/app/data";
 import { ExtLink, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
@@ -54,6 +55,7 @@ function Page() {
                 ]} empty="Todos os negócios abertos têm atividades concluídas." />
               </Panel>
               <StrategicReports deals={deals} filters={filters} fetchedAt={data.fetchedAt} />
+              <ModuleAnalysis presets={[{label:"Etapa × status",config:{dimension:"stage",column:"status",metric:"total",view:"matrix"}},{label:"Conversão por pipeline",config:{dimension:"pipeline",column:"none",metric:"conversion",view:"bar"}},{label:"Tempo até venda",config:{dimension:"owner",column:"none",metric:"meanSalesDays",view:"bar"}},{label:"Perdas por etapa",config:{dimension:"stage",column:"none",metric:"lost",view:"bar"}}]} />
             </>
           );
         }}

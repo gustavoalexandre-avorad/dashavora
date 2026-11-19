@@ -41,3 +41,7 @@ use the editor.
 - Full datasets use authenticated JSON Response server functions to avoid serialization ceilings without truncation.
 - Invitations store hashed one-use tokens and verify confirmed recipient email atomically; membership roles never come from user metadata.
 - Prospective webhooks require connection-bound HMAC-derived Basic authentication and matching provider host/webhook ID; store only event evidence, not CRM replicas.
+- Configurable reports use a shared browser-safe aggregation engine with ID-based dimensions; matrices recompute unique totals and export raw values. Why: avoid homonym collisions, overlapping group totals, and inconsistent ratios.
+- Saved reports store validated configurations only, scoped to organization/connection with RLS; only authors edit, and only managers/owners share. Why: support personal dashboards without storing CRM data or widening operational access.
+- Spreadsheet exports dynamically load the workbook library in the browser. Why: keep heavy export dependencies out of initial rendering and server execution.
+- Individual activities are fetched on demand with a separate authorized short cache; overdue compares due date to the read date and completion is never classified as contact. Why: keep core dashboards fast and avoid fabricated contact evidence.

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { cohorts, conversionAverages, regression, monthlySeries } from "./analytics";
+import { cohorts, conversionAverages, regression, monthlySeries, cohortWindowDeals } from "./analytics";
 import type { Deal } from "./metrics";
 const deal: Deal = { id: 1, title: "fixture", value: 100, status: "won", stageId: 1, pipelineId: 1, ownerId: 1, ownerName: "QA", addTime: "2026-01-01T00:00:00Z", wonTime: "2026-01-10T00:00:00Z", lostReason: null, activitiesCount: 0, orgName: null, personName: null, custom: {} };
 it("cohorts use actual creation/won times and do not mark immature windows as zero", () => {
@@ -8,6 +8,11 @@ it("cohorts use actual creation/won times and do not mark immature windows as ze
 });
 it("aggregated conversion differs from arithmetic mean", () => {
   expect(conversionAverages([{ won: 1, total: 2 }, { won: 0, total: 8 }])).toEqual({ aggregated: 0.1, simple: 0.25 });
+});
+it("cohort drill-down contains only real wins within the chosen window", () => {
+  expect(cohortWindowDeals([deal], "2026-01", "month", 7)).toHaveLength(0);
+  expect(cohortWindowDeals([deal], "2026-01", "month", 15).map(d => d.id)).toEqual([1]);
+  expect(cohortWindowDeals([deal], "2026-02", "month", 90)).toHaveLength(0);
 });
 it("OLS recovers an exact trend and suppresses insufficient observations", () => {
   expect(regression([{ x: 0, y: 1 }, { x: 1, y: 3 }, { x: 2, y: 5 }, { x: 3, y: 7 }])).toEqual({ slope: 2, intercept: 1, r2: 1 });

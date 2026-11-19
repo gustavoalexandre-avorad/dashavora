@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { HBar, KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, groupBy, num } from "@/lib/metrics";
@@ -40,6 +41,7 @@ function Page() {
                 <Panel title="Valor vendido por vendedor"><HBar data={groupBy(won, (d) => d.ownerName).sort((a, b) => b.wonValue - a.wonValue)} dataKey="wonValue" nameKey="key" formatter={brl} /></Panel>
                 <Panel title="Valor vendido por pipeline"><HBar data={groupBy(won, (d) => pipeName(d.pipelineId))} dataKey="wonValue" nameKey="key" formatter={brl} /></Panel>
               </div>
+              <ModuleAnalysis presets={[{label:"Valor potencial",config:{dimension:"pipeline",column:"none",metric:"openValue",view:"bar"}},{label:"Valor perdido",config:{dimension:"pipeline",column:"none",metric:"lostValue",view:"bar"}},{label:"Ticket por responsável",config:{dimension:"owner",column:"none",metric:"avgTicket",view:"bar"}},{label:"Valor ganho por mês",config:{dimension:"month",column:"none",metric:"wonValue",view:"line"}}]} />
             </>
           );
         }}

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { SavedDashboard } from "@/components/app/SavedDashboard";
 import { DataGate } from "@/components/app/DataGate";
 import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib/metrics";
@@ -66,6 +67,7 @@ function Dashboard() {
                   </div>
                 </Panel>
               </div>
+              <SavedDashboard />
             </>
           );
         }}

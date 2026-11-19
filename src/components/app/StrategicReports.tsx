@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Line, LineChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { cohorts, monthlySeries, regression, conversionAverages } from "@/lib/analytics";
+import { cohorts, monthlySeries, regression, conversionAverages, cohortWindowDeals } from "@/lib/analytics";
+import { Button } from "@/components/ui/button";
+import { DealDetails } from "./ReportExplorer";
 import { brl, groupBy, num, pct, type Deal, type Filters } from "@/lib/metrics";
 import { KpiCard, Panel, SimpleTable } from "./ui";
 
 export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[]; filters: Filters; fetchedAt: string }) {
   const [grouping, setGrouping] = useState<"week" | "month" | "quarter">("month");
+  const [selected, setSelected] = useState<{ title: string; deals: Deal[] } | null>(null);
   const [minimum, setMinimum] = useState(4);
   const [metric, setMetric] = useState<"leads" | "won" | "wonValue" | "conversion">("leads");
   const now = new Date(fetchedAt);
@@ -33,7 +36,7 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
       <p className="mb-4 text-xs text-muted-foreground">Safra pela criação do negócio. Janelas incompletas aparecem como “Em observação”. Agendamento e comparecimento históricos ainda não possuem datas verificadas.</p>
       <SimpleTable rows={rows} cols={[
         { label: "Safra", cell: (r) => r.key }, { label: "Negócios", cell: (r) => num(r.total), align: "right" },
-        ...[7, 15, 30, 60, 90].map((days) => ({ label: `Até ${days} dias`, cell: (r: typeof rows[number]) => { const w = r.windows.find((x) => x.days === days); return w?.rate === null || w?.rate === undefined ? <span className="text-muted-foreground">Em observação</span> : <span className={w.rate >= 0.25 ? "rounded bg-accent px-2 py-1 text-accent-foreground" : "tabular"} title={`${w.won} ganhos / ${w.eligible} negócios elegíveis`}>{pct(w.rate)}</span>; }, align: "right" as const })),
+        ...[7, 15, 30, 60, 90].map((days) => ({ label: `Até ${days} dias`, cell: (r: typeof rows[number]) => { const w = r.windows.find((x) => x.days === days); return w?.rate === null || w?.rate === undefined ? <span className="text-muted-foreground">Em observação</span> : <Button variant="ghost" size="sm" className={w.rate >= 0.25 ? "bg-primary/20 tabular" : w.rate > 0 ? "bg-accent tabular" : "bg-muted tabular"} title={`${w.won} ganhos / ${w.eligible} negócios elegíveis`} onClick={() => setSelected({ title: `${r.key} · ganhos até ${days} dias`, deals: cohortWindowDeals(deals, r.key, grouping, days) })}>{pct(w.rate)}</Button>; }, align: "right" as const })),
         { label: "Valor ganho atual", cell: (r) => brl(r.wonValue), align: "right" },
       ]} />
     </Panel>
@@ -47,5 +50,6 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
         <p className="mt-3 text-xs text-muted-foreground">y = {fit.intercept.toFixed(3)} + {fit.slope.toFixed(3)} × mês · R² = {fit.r2?.toFixed(3) ?? "indefinido (série constante)"} · {complete[0]?.month} a {complete.at(-1)?.month}. Tendência {fit.slope > 0 ? "ascendente" : fit.slope < 0 ? "descendente" : "estável"}. Sem projeção; safras têm tempos de observação diferentes. Associação não implica causalidade.</p>
       </>}
     </Panel>
+    {selected && <DealDetails key={selected.title} {...selected} onClose={() => setSelected(null)} />}
   </div>;
 }

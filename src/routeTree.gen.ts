@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as ConviteRouteImport } from './routes/convite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AppAtividadesRouteImport } from './routes/_app/atividades'
 import { Route as AppComercialRouteImport } from './routes/_app/comercial'
 import { Route as AppConexoesRouteImport } from './routes/_app/conexoes'
 import { Route as AppConfiguracoesRouteImport } from './routes/_app/configuracoes'
@@ -48,6 +49,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAtividadesRoute = AppAtividadesRouteImport.update({
+  id: '/atividades',
+  path: '/atividades',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppComercialRoute = AppComercialRouteImport.update({
   id: '/comercial',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/atividades': typeof AppAtividadesRoute
   '/comercial': typeof AppComercialRoute
   '/conexoes': typeof AppConexoesRoute
   '/configuracoes': typeof AppConfiguracoesRoute
@@ -123,6 +130,7 @@ export interface FileRoutesByTo {
   '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/atividades': typeof AppAtividadesRoute
   '/comercial': typeof AppComercialRoute
   '/conexoes': typeof AppConexoesRoute
   '/configuracoes': typeof AppConfiguracoesRoute
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/convite': typeof ConviteRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_app/atividades': typeof AppAtividadesRoute
   '/_app/comercial': typeof AppComercialRoute
   '/_app/conexoes': typeof AppConexoesRoute
   '/_app/configuracoes': typeof AppConfiguracoesRoute
@@ -159,6 +168,7 @@ export interface FileRouteTypes {
     | '/convite'
     | '/login'
     | '/reset-password'
+    | '/atividades'
     | '/comercial'
     | '/conexoes'
     | '/configuracoes'
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/convite'
     | '/login'
     | '/reset-password'
+    | '/atividades'
     | '/comercial'
     | '/conexoes'
     | '/configuracoes'
@@ -192,6 +203,7 @@ export interface FileRouteTypes {
     | '/convite'
     | '/login'
     | '/reset-password'
+    | '/_app/atividades'
     | '/_app/comercial'
     | '/_app/conexoes'
     | '/_app/configuracoes'
@@ -250,6 +262,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/atividades': {
+      id: '/_app/atividades'
+      path: '/atividades'
+      fullPath: '/atividades'
+      preLoaderRoute: typeof AppAtividadesRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/comercial': {
       id: '/_app/comercial'
@@ -325,6 +344,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAtividadesRoute: typeof AppAtividadesRoute
   AppComercialRoute: typeof AppComercialRoute
   AppConexoesRoute: typeof AppConexoesRoute
   AppConfiguracoesRoute: typeof AppConfiguracoesRoute
@@ -336,6 +356,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAtividadesRoute: AppAtividadesRoute,
   AppComercialRoute: AppComercialRoute,
   AppConexoesRoute: AppConexoesRoute,
   AppConfiguracoesRoute: AppConfiguracoesRoute,

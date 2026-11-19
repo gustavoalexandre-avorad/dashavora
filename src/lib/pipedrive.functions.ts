@@ -198,6 +198,7 @@ export const getPipedriveData = createServerFn({ method: "GET" })
           id: d.id as number,
           title: String(d.title ?? ""),
           value: Number(d.value ?? 0),
+          currency: String(d.currency ?? ""),
           status: d.status as Deal["status"],
           stageId: d.stage_id as number,
           pipelineId: d.pipeline_id as number,
