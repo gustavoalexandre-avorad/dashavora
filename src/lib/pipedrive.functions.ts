@@ -52,9 +52,9 @@ export const startPipedriveOAuth = createServerFn({ method: "POST" })
     if (role !== "owner" && role !== "manager") throw new Error("Apenas proprietários e gestores podem conectar o Pipedrive.");
     const state = crypto.randomUUID() + crypto.randomUUID().replace(/-/g, "");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("oauth_states").insert({ state, user_id: context.userId, organization_id: data.organizationId });
-    if (error) throw new Error(error.message);
     const origin = new URL(getRequest().url).origin;
+    const { error } = await supabaseAdmin.from("oauth_states").insert({ state, user_id: context.userId, organization_id: data.organizationId, return_origin: origin });
+    if (error) throw new Error(error.message);
     const url = new URL("https://oauth.pipedrive.com/oauth/authorize");
     url.searchParams.set("client_id", cfg.clientId!);
     url.searchParams.set("redirect_uri", redirectUriFor(origin));

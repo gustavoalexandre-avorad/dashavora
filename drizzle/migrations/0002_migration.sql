@@ -1,0 +1,1 @@
+alter table public.oauth_states add column return_origin text;

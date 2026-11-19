@@ -6,7 +6,8 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        const back = (q: string) => Response.redirect(`${url.origin}/conexoes?${q}`, 302);
+        let returnOrigin = url.origin;
+        const back = (q: string) => Response.redirect(`${returnOrigin}/conexoes?${q}`, 302);
         const code = url.searchParams.get("code");
         const state = url.searchParams.get("state");
         if (url.searchParams.get("error")) return back("erro=autorizacao_negada");
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         // The state was created by an authenticated user; it is single-use and expires after 15 minutes.
         const { data: st } = await supabaseAdmin.from("oauth_states").delete().eq("state", state).select().maybeSingle();
+        if (st?.return_origin && /^https:\/\/[a-z0-9.-]+\.lovable\.app$|^http:\/\/localhost(:\d+)?$/.test(st.return_origin)) returnOrigin = st.return_origin;
         if (!st || Date.now() - new Date(st.created_at).getTime() > 15 * 60 * 1000) return back("erro=estado_expirado");
 
         try {
