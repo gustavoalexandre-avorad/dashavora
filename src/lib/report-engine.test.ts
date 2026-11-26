@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { aggregateReport, csvText, reportSchema, type Dimension } from "./report-engine";
-import type { Deal } from "./metrics";
+import { applyFilters, type Deal } from "./metrics";
 const d: Deal = {
   id: 1,
   title: "Test",
@@ -41,4 +41,14 @@ it("preserves both independent date intervals when saving and reopening report c
   const filters = { from: "2026-10-01", to: "2026-10-31", wonFrom: "2026-11-01", wonTo: "2026-11-26" };
   const parsed = reportSchema.parse({ dimension: "owner", metric: "wonValue", filters });
   expect(reportSchema.parse(JSON.parse(JSON.stringify(parsed))).filters).toEqual(filters);
+});
+it("preserves acquisition totals in saved-report matrices and scopes their win numerator", () => {
+  const filters = { from: "2026-01-01", to: "2026-01-31", wonFrom: "2026-11-01", wonTo: "2026-11-26" };
+  const restored = reportSchema.parse(JSON.parse(JSON.stringify({ dimension: "x", metric: "conversion", filters })));
+  const input = [{ ...d, wonTime: "2026-11-20" }, { ...d, id: 2, wonTime: "2026-10-20" }, { ...d, id: 3, status: "open" as const }];
+  const rows = aggregateReport(applyFilters(input, restored.filters ?? {}), dim, dim, restored.filters);
+  expect(rows.map((r) => r.values.total)).toEqual([3, 3, 3, 3]);
+  expect(rows.map((r) => r.values.won)).toEqual([1, 1, 1, 1]);
+  expect(rows[0]?.values.conversion).toBeCloseTo(1 / 3);
+  expect(rows[0]?.values.wonValue).toBe(100);
 });

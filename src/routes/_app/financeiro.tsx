@@ -4,6 +4,7 @@ import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { HBar, KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, groupBy, num } from "@/lib/metrics";
+import { matchesWonPeriod } from "@/lib/semantic-metrics";
 
 export const Route = createFileRoute("/_app/financeiro")({
   head: () => ({ meta: [{ title: "Análises Financeiras — Dash Ávora" }, { name: "description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:title", content: "Análises Financeiras — Dash Ávora" }, { property: "og:description", content: "Valor vendido, ticket médio e evolução temporal." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -15,9 +16,9 @@ function Page() {
     <>
       <PageHeader title="Análises Financeiras" description="Valor ganho atual dos negócios criados no período; não representa faturamento pela data da venda." />
       <DataGate>
-        {({ data, deals, prevDeals }) => {
-          const k = computeKpis(deals); const p = computeKpis(prevDeals);
-          const won = deals.filter((d) => d.status === "won");
+        {({ data, deals, prevDeals, filters }) => {
+          const k = computeKpis(deals, filters); const p = computeKpis(prevDeals, filters);
+          const won = deals.filter((d) => matchesWonPeriod(d, filters));
           const pipeName = (id: number) => data.pipelines.find((x) => x.id === id)?.name ?? String(id);
           return (
             <>
@@ -28,7 +29,7 @@ function Page() {
               </div>
               <Panel title="Evolução do valor vendido">
                 <ResponsiveContainer width="100%" height={260}>
-                  <BarChart data={byMonth(deals)}>
+                  <BarChart data={byMonth(deals, filters)}>
                     <CartesianGrid vertical={false} stroke="var(--border)" />
                     <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                     <YAxis tickFormatter={brl} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={80} />

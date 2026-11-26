@@ -45,7 +45,7 @@ import {
   reportSchema,
   type ReportConfig,
 } from "@/lib/report-engine";
-import { METRIC_DEFINITIONS, semanticMetrics } from "@/lib/semantic-metrics";
+import { METRIC_DEFINITIONS, matchesWonPeriod, semanticMetrics } from "@/lib/semantic-metrics";
 import { pctChange, num, type Deal } from "@/lib/metrics";
 import { listReports, saveReport, deleteReport } from "@/lib/reports.functions";
 import { useAuth } from "@/hooks/useAuth";
@@ -176,19 +176,19 @@ export function ReportExplorer({
   const column = dims.find((d) => d.id === config.column);
   const metric = METRIC_DEFINITIONS.find((m) => m.id === config.metric);
   const rows = useMemo(
-    () => (row ? aggregateReport(ds.deals, row, column) : []),
-    [ds.deals, row, column],
+    () => (row ? aggregateReport(ds.deals, row, column, filters) : []),
+    [ds.deals, row, column, filters],
   );
   const prev = useMemo(
     () =>
       row
         ? new Map(
-            aggregateReport(ds.prevDeals, row, column).map((r) => [r.key, r.values[config.metric]]),
+            aggregateReport(ds.prevDeals, row, column, filters).map((r) => [r.key, r.values[config.metric]]),
           )
         : new Map<string, number | null>(),
-    [ds.prevDeals, row, column, config.metric],
+    [ds.prevDeals, row, column, config.metric, filters],
   );
-  const total = useMemo(() => semanticMetrics(ds.deals)[config.metric], [ds.deals, config.metric]);
+  const total = useMemo(() => semanticMetrics(ds.deals, filters)[config.metric], [ds.deals, config.metric, filters]);
   if (!row || !metric) return null;
   const format = (value: number | null) => formatMetric(config.metric, value);
   const display = rows
@@ -224,15 +224,15 @@ export function ReportExplorer({
     config.metric === "meanSalesDays" || config.metric === "medianSalesDays"
       ? items.filter(
           (d) =>
-            d.status === "won" &&
+            matchesWonPeriod(d, filters) &&
             d.wonTime &&
             Number.isFinite(Date.parse(d.wonTime)) &&
             Date.parse(d.wonTime) >= Date.parse(d.addTime),
         ).length
       : config.metric === "avgTicket"
-        ? items.filter((d) => d.status === "won").length
+        ? items.filter((d) => matchesWonPeriod(d, filters)).length
         : config.metric === "closeRate"
-          ? items.filter((d) => d.status === "won" || d.status === "lost").length
+          ? items.filter((d) => matchesWonPeriod(d, filters) || d.status === "lost").length
           : items.length;
   const exportRows: (string | number | null)[][] = [
     [

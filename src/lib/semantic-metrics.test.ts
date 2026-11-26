@@ -1,9 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { semanticMetrics, uniqueDeals } from "./semantic-metrics";
-import { computeKpis, groupBy, type Deal } from "./metrics";
+import { applyFilters, byMonth, computeKpis, groupBy, type Deal } from "./metrics";
 
 const base: Deal = { id: 1, title: "Teste", value: 100, status: "won", stageId: 1, pipelineId: 1, ownerId: 1, ownerName: "Ana", addTime: "2026-01-01 00:00:00", wonTime: "2026-01-08 00:00:00", activitiesCount: 2, orgName: null, personName: null, lostReason: null, custom: {} };
 describe("semantic metrics", () => {
+  it("uses the same intact lead base and date-scoped wins across KPI, source and monthly views", () => {
+    const input: Deal[] = [
+      { ...base, wonTime: "2026-11-10 00:00:00", custom: { source: "Facebook" } },
+      { ...base, id: 2, wonTime: "2026-10-10 00:00:00", custom: { source: "Facebook" } },
+      { ...base, id: 3, status: "open", wonTime: null, custom: { source: "Facebook" } },
+      { ...base, id: 4, status: "lost", wonTime: null, custom: { source: "Facebook" } },
+      { ...base, id: 5, status: "open", wonTime: null, custom: { source: "Instagram" } },
+    ];
+    const filters = { from: "2026-01-01", to: "2026-01-31", wonFrom: "2026-11-01", wonTo: "2026-11-26" };
+    const deals = applyFilters(input, filters);
+    const m = semanticMetrics(deals, filters);
+    expect(m).toMatchObject({ total: 5, won: 1, lost: 1, open: 2, wonValue: 100, avgTicket: 100, conversion: 0.2, closeRate: 0.5 });
+    expect(computeKpis(deals, filters)).toMatchObject({ total: 5, won: 1, conversion: 0.2 });
+    const groups = groupBy(deals, (d) => String(d.custom["source"]), filters);
+    expect(groups.find((g) => g.key === "Facebook")).toMatchObject({ total: 4, won: 1, wonValue: 100, closeRate: 0.5 });
+    expect(groups.find((g) => g.key === "Instagram")).toMatchObject({ total: 1, won: 0, wonValue: 0 });
+    expect(byMonth(deals, filters)).toEqual([{ month: "2026-01", leads: 5, won: 1, wonValue: 100 }]);
+    expect(semanticMetrics(deals, { wonFrom: "2026-12-01" })).toMatchObject({ total: 5, won: 0, conversion: 0, avgTicket: null });
+  });
   it("excludes deleted deals and deduplicates deal IDs", () => {
     expect(uniqueDeals([base, base, { ...base, id: 2, status: "deleted" }])).toHaveLength(1);
     expect(semanticMetrics([base, base]).wonValue).toBe(100);

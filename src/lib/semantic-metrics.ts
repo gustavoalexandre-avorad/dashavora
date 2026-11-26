@@ -1,4 +1,4 @@
-import type { Deal } from "./metrics";
+import type { Deal, Filters } from "./metrics";
 
 export type MetricId = "total" | "open" | "won" | "lost" | "wonValue" | "openValue" | "lostValue" | "avgTicket" | "conversion" | "closeRate" | "lossRate" | "activities" | "activitiesPerDeal" | "meanSalesDays" | "medianSalesDays";
 export interface MetricDefinition {
@@ -38,9 +38,17 @@ export function salesDays(deal: Deal): number | null {
   return Number.isFinite(days) && days >= 0 ? days : null;
 }
 
-export function semanticMetrics(input: Deal[]): Record<MetricId, number | null> {
+export function matchesWonPeriod(deal: Deal, filters: Pick<Filters, "wonFrom" | "wonTo"> = {}): boolean {
+  if (deal.status !== "won") return false;
+  if (!filters.wonFrom && !filters.wonTo) return true;
+  if (!deal.wonTime || !Number.isFinite(Date.parse(deal.wonTime))) return false;
+  const day = deal.wonTime.slice(0, 10);
+  return (!filters.wonFrom || day >= filters.wonFrom) && (!filters.wonTo || day <= filters.wonTo);
+}
+
+export function semanticMetrics(input: Deal[], filters: Pick<Filters, "wonFrom" | "wonTo"> = {}): Record<MetricId, number | null> {
   const deals = uniqueDeals(input);
-  const won = deals.filter((d) => d.status === "won");
+  const won = deals.filter((d) => matchesWonPeriod(d, filters));
   const lost = deals.filter((d) => d.status === "lost");
   const open = deals.filter((d) => d.status === "open");
   const sum = (items: Deal[]) => items.reduce((s, d) => s + d.value, 0);

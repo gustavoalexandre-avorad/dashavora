@@ -1,4 +1,5 @@
-import type { Deal } from "./metrics";
+import type { Deal, Filters } from "./metrics";
+import { matchesWonPeriod } from "./semantic-metrics";
 
 const DAY = 86400000;
 export function cohortKey(addTime: string, grouping: "week" | "month" | "quarter") {
@@ -8,14 +9,14 @@ export function cohortKey(addTime: string, grouping: "week" | "month" | "quarter
   if (grouping === "week") { date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7); return date.toISOString().slice(0, 10); }
   return addTime.slice(0, 7);
 }
-export function cohortWindowDeals(deals: Deal[], key: string, grouping: "week" | "month" | "quarter", days: number) {
+export function cohortWindowDeals(deals: Deal[], key: string, grouping: "week" | "month" | "quarter", days: number, filters: Filters = {}) {
   return deals.filter(d => {
-    if (cohortKey(d.addTime, grouping) !== key || d.status !== "won" || !d.wonTime) return false;
+    if (cohortKey(d.addTime, grouping) !== key || !matchesWonPeriod(d, filters) || !d.wonTime) return false;
     const elapsed = new Date(d.wonTime.replace(" ", "T")).getTime() - new Date(d.addTime.replace(" ", "T")).getTime();
     return Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= days * DAY;
   });
 }
-export function cohorts(deals: Deal[], now: Date, grouping: "week" | "month" | "quarter" = "month") {
+export function cohorts(deals: Deal[], now: Date, grouping: "week" | "month" | "quarter" = "month", filters: Filters = {}) {
   const buckets = new Map<string, Deal[]>();
   for (const deal of deals) {
     const date = new Date(deal.addTime.replace(" ", "T"));
@@ -27,13 +28,13 @@ export function cohorts(deals: Deal[], now: Date, grouping: "week" | "month" | "
   }
   return [...buckets].sort(([a], [b]) => a.localeCompare(b)).map(([key, items]) => ({
     key, total: items.length,
-    wonValue: items.filter((d) => d.status === "won").reduce((s, d) => s + d.value, 0),
+    wonValue: items.filter((d) => matchesWonPeriod(d, filters)).reduce((s, d) => s + d.value, 0),
     windows: [7, 15, 30, 60, 90].map((days) => {
       const eligible = items.filter((d) => now.getTime() - new Date(d.addTime.replace(" ", "T")).getTime() >= days * DAY);
       // Use only a fully observed cohort to avoid presenting a biased subset as the whole cohort.
       if (eligible.length !== items.length) return { days, eligible: eligible.length, won: null, rate: null };
       const won = eligible.filter((d) => {
-        if (d.status !== "won" || !d.wonTime) return false;
+        if (!matchesWonPeriod(d, filters) || !d.wonTime) return false;
         const elapsed = new Date(d.wonTime.replace(" ", "T")).getTime() - new Date(d.addTime.replace(" ", "T")).getTime();
         return Number.isFinite(elapsed) && elapsed >= 0 && elapsed <= days * DAY;
       }).length;
@@ -61,14 +62,14 @@ export function conversionAverages(groups: { won: number; total: number }[]) {
   return { aggregated: total ? eligible.reduce((s, g) => s + g.won, 0) / total : null, simple: eligible.length ? eligible.reduce((s, g) => s + g.won / g.total, 0) / eligible.length : null };
 }
 
-export function monthlySeries(deals: Deal[], from: string | undefined, to: string | undefined) {
+export function monthlySeries(deals: Deal[], from: string | undefined, to: string | undefined, filters: Filters = {}) {
   if (!from || !to || from > to) return [];
   const rows: { month: string; leads: number; won: number; wonValue: number; conversion: number | null }[] = [];
   const date = new Date(`${from.slice(0, 7)}-01T00:00:00Z`);
   for (let i = 0; i < 1200 && date.toISOString().slice(0, 10) <= to; i++, date.setUTCMonth(date.getUTCMonth() + 1)) {
     const month = date.toISOString().slice(0, 7);
     const sub = deals.filter((d) => d.addTime.slice(0, 7) === month);
-    const won = sub.filter((d) => d.status === "won");
+    const won = sub.filter((d) => matchesWonPeriod(d, filters));
     rows.push({ month, leads: sub.length, won: won.length, wonValue: won.reduce((s, d) => s + d.value, 0), conversion: sub.length ? won.length / sub.length : null });
   }
   return rows;

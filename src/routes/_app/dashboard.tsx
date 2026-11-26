@@ -16,8 +16,8 @@ function Dashboard() {
       <PageHeader title="Visão Geral" description="Negócios criados no período e seu estado atual, comparados à safra anterior." />
       <DataGate>
         {({ data, deals, prevDeals, conn, filters }) => {
-          const k = computeKpis(deals);
-          const p = computeKpis(prevDeals);
+          const k = computeKpis(deals, filters);
+          const p = computeKpis(prevDeals, filters);
           const sch = conn?.scheduled_stage_id;
           const att = conn?.attended_stage_id;
           const schC = sch ? reachedStage(deals, data.stages, sch) : null;
@@ -26,7 +26,7 @@ function Dashboard() {
           const attP = att ? reachedStage(prevDeals, data.stages, att) : 0;
           const pipelineId = filters.pipelineId;
           const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
-          const months = byMonth(deals);
+          const months = byMonth(deals, filters);
           return (
             <>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

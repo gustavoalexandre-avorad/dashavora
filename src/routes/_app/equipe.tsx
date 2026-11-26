@@ -14,8 +14,8 @@ function Page() {
     <>
       <PageHeader title="Equipe e Produtividade" description="Distribuição de leads e atividades concluídas por responsável." />
       <DataGate>
-        {({ deals }) => {
-          const rows = groupBy(deals, (d) => d.ownerName).map((r) => {
+        {({ deals, filters }) => {
+          const rows = groupBy(deals, (d) => d.ownerName, filters).map((r) => {
             const sub = deals.filter((d) => d.ownerName === r.key);
             const acts = sub.reduce((s, d) => s + d.activitiesCount, 0);
             return { ...r, acts, actsPerDeal: sub.length ? acts / sub.length : 0 };

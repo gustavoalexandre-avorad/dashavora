@@ -44,7 +44,7 @@ export function SavedDashboard() {
               col = dims.find((d) => d.id === c.column);
             if (!row) return null;
             const deals = applyFilters(data.deals, c.filters ?? ds.filters);
-            const groups = aggregateReport(deals, row, col).sort(
+            const groups = aggregateReport(deals, row, col, c.filters ?? ds.filters).sort(
               (a, b) => (b.values[c.metric] ?? 0) - (a.values[c.metric] ?? 0),
             );
             return (

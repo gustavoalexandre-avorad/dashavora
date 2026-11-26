@@ -19,7 +19,7 @@ const stages: Stage[] = [
 ];
 
 describe("metrics", () => {
-  it("intersects independent creation and won date intervals with inclusive limits", () => {
+  it("preserves creation leads while limiting wins to the inclusive won period", () => {
     const history: Deal[] = [
       { ...base, id: 201, status: "won", stageId: 3, value: 100, addTime: "2026-10-01 00:00:00", wonTime: "2026-11-01 00:00:00" },
       { ...base, id: 202, status: "won", stageId: 3, value: 200, addTime: "2026-10-31 23:59:59", wonTime: "2026-11-26 23:59:59" },
@@ -30,13 +30,19 @@ describe("metrics", () => {
       { ...base, id: 207, status: "won", stageId: 3, value: 700, addTime: "2026-10-10 10:00:00", wonTime: "invalid" },
     ];
     const filters = { from: "2026-10-01", to: "2026-10-31", wonFrom: "2026-11-01", wonTo: "2026-11-26" };
-    expect(applyFilters(history, filters).map((d) => d.id)).toEqual([201, 202]);
-    expect(computeKpis(applyFilters(history, filters)).wonValue).toBe(300);
-    expect(applyFilters(history, { wonFrom: "2026-11-01", wonTo: "2026-11-26" }).map((d) => d.id)).toEqual([201, 202, 203]);
-    expect(applyFilters(history, { wonTo: "2026-11-01" }).map((d) => d.id)).toEqual([201, 204]);
-    expect(applyFilters(history, { wonFrom: "2026-11-26" }).map((d) => d.id)).toEqual([202]);
-    expect(applyFilters(history, { ...filters, status: "open" }).map((d) => d.id)).toEqual([]);
-    expect(applyFilters(history, { ...filters, wonFrom: "2026-11-27" }).map((d) => d.id)).toEqual([]);
+    const baseDeals = applyFilters(history, filters);
+    expect(baseDeals.map((d) => d.id)).toEqual([201, 202, 204, 205, 206, 207]);
+    const k = computeKpis(baseDeals, filters);
+    expect(k.total).toBe(6);
+    expect(k.won).toBe(2);
+    expect(k.wonValue).toBe(300);
+    expect(k.avgTicket).toBe(150);
+    expect(k.conversion).toBeCloseTo(2 / 6);
+    expect(computeKpis(history, { wonFrom: "2026-11-01", wonTo: "2026-11-26" }).won).toBe(3);
+    expect(computeKpis(history, { wonTo: "2026-11-01" }).won).toBe(2);
+    expect(computeKpis(history, { wonFrom: "2026-11-26" }).won).toBe(1);
+    expect(applyFilters(history, { ...filters, status: "open" }).map((d) => d.id)).toEqual([206]);
+    expect(computeKpis(baseDeals, { ...filters, wonFrom: "2026-11-27" })).toMatchObject({ total: 6, won: 0, conversion: 0 });
   });
   it("includes deals created in previous months when no creation date limit is selected", () => {
     const history: Deal[] = [

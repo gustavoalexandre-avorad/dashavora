@@ -16,7 +16,7 @@ function Page() {
   const [override, setOverride] = useState<string | null>(null);
   return (
     <DataGate>
-      {({ data, deals, conn }) => {
+      {({ data, deals, conn, filters }) => {
         const key = override ?? conn?.source_field_key ?? data.fields.find((f) => ["origin", "channel"].includes(f.key))?.key ?? null;
         const field = data.fields.find((f) => f.key === key);
         const picker = (
@@ -33,7 +33,7 @@ function Page() {
             </>
           );
         }
-        const rows = groupBy(deals, (d) => customValueToKeys(d.custom[field.key] ?? null)).map((r) => {
+        const rows = groupBy(deals, (d) => customValueToKeys(d.custom[field.key] ?? null), filters).map((r) => {
           const sub = deals.filter((d) => (customValueToKeys(d.custom[field.key] ?? null) ?? ["(sem valor)"]).includes(r.key));
           return {
             ...r,

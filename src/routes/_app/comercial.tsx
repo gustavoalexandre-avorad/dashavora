@@ -19,7 +19,7 @@ function Page() {
         {({ data, deals, filters }) => {
           const pipelineId = filters.pipelineId;
           const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
-          const owners = groupBy(deals, (d) => d.ownerName);
+          const owners = groupBy(deals, (d) => d.ownerName, filters);
           const lost = groupBy(deals.filter((d) => d.status === "lost"), (d) => d.lostReason);
           const noAct = deals.filter((d) => d.status === "open" && d.activitiesCount === 0);
           return (

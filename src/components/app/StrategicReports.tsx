@@ -14,8 +14,8 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
   const [minimum, setMinimum] = useState(4);
   const [metric, setMetric] = useState<"leads" | "won" | "wonValue" | "conversion">("leads");
   const now = new Date(fetchedAt);
-  const rows = cohorts(deals, now, grouping);
-  const months = monthlySeries(deals, filters.from, filters.to);
+  const rows = cohorts(deals, now, grouping, filters);
+  const months = monthlySeries(deals, filters.from, filters.to, filters);
   const complete = months.filter((r) => {
     const start = `${r.month}-01`;
     const end = new Date(`${start}T00:00:00Z`); end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(0);
@@ -25,7 +25,7 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
   const points = complete.flatMap((r, x) => { const y = r[metric]; return y === null ? [] : [{ x, y }]; });
   const fit = regression(points, minimum);
   const chart = complete.map((r, x) => ({ ...r, observed: r[metric], estimated: fit ? fit.intercept + fit.slope * x : null }));
-  const averages = conversionAverages(groupBy(deals, (d) => d.ownerName));
+  const averages = conversionAverages(groupBy(deals, (d) => d.ownerName, filters));
   const format = metric === "wonValue" ? brl : metric === "conversion" ? pct : num;
   return <div className="space-y-6">
     <div className="grid gap-3 sm:grid-cols-2">
@@ -36,7 +36,7 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
       <p className="mb-4 text-xs text-muted-foreground">Safra pela criação do negócio. Janelas incompletas aparecem como “Em observação”. Agendamento e comparecimento históricos ainda não possuem datas verificadas.</p>
       <SimpleTable rows={rows} cols={[
         { label: "Safra", cell: (r) => r.key }, { label: "Negócios", cell: (r) => num(r.total), align: "right" },
-        ...[7, 15, 30, 60, 90].map((days) => ({ label: `Até ${days} dias`, cell: (r: typeof rows[number]) => { const w = r.windows.find((x) => x.days === days); return w?.rate === null || w?.rate === undefined ? <span className="text-muted-foreground">Em observação</span> : <Button variant="ghost" size="sm" className={w.rate >= 0.25 ? "bg-primary/20 tabular" : w.rate > 0 ? "bg-accent tabular" : "bg-muted tabular"} title={`${w.won} ganhos / ${w.eligible} negócios elegíveis`} onClick={() => setSelected({ title: `${r.key} · ganhos até ${days} dias`, deals: cohortWindowDeals(deals, r.key, grouping, days) })}>{pct(w.rate)}</Button>; }, align: "right" as const })),
+        ...[7, 15, 30, 60, 90].map((days) => ({ label: `Até ${days} dias`, cell: (r: typeof rows[number]) => { const w = r.windows.find((x) => x.days === days); return w?.rate === null || w?.rate === undefined ? <span className="text-muted-foreground">Em observação</span> : <Button variant="ghost" size="sm" className={w.rate >= 0.25 ? "bg-primary/20 tabular" : w.rate > 0 ? "bg-accent tabular" : "bg-muted tabular"} title={`${w.won} ganhos / ${w.eligible} negócios elegíveis`} onClick={() => setSelected({ title: `${r.key} · ganhos até ${days} dias`, deals: cohortWindowDeals(deals, r.key, grouping, days, filters) })}>{pct(w.rate)}</Button>; }, align: "right" as const })),
         { label: "Valor ganho atual", cell: (r) => brl(r.wonValue), align: "right" },
       ]} />
     </Panel>

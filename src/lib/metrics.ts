@@ -1,4 +1,4 @@
-import { semanticMetrics, uniqueDeals } from "./semantic-metrics";
+import { matchesWonPeriod, semanticMetrics, uniqueDeals } from "./semantic-metrics";
 
 export type DealStatus = "open" | "won" | "lost" | "deleted";
 export type CustomValue = string | number | string[] | null;
@@ -78,12 +78,7 @@ export function applyFilters(deals: Deal[], f: Filters): Deal[] {
     const day = d.addTime.slice(0, 10);
     if (f.from && day < f.from) return false;
     if (f.to && day > f.to) return false;
-    if (f.wonFrom || f.wonTo) {
-      if (d.status !== "won" || !d.wonTime || !Number.isFinite(Date.parse(d.wonTime))) return false;
-      const wonDay = d.wonTime.slice(0, 10);
-      if (f.wonFrom && wonDay < f.wonFrom) return false;
-      if (f.wonTo && wonDay > f.wonTo) return false;
-    }
+    // Won-date bounds scope revenue metrics, never the acquisition denominator.
     for (const c of f.custom ?? []) if (!matchCustom(d.custom[c.key] ?? null, c)) return false;
     return true;
   });
@@ -100,8 +95,8 @@ export interface Kpis {
   closeRate: number | null; // won / (won + lost)
 }
 
-export function computeKpis(deals: Deal[]): Kpis {
-  const m = semanticMetrics(deals);
+export function computeKpis(deals: Deal[], filters: Filters = {}): Kpis {
+  const m = semanticMetrics(deals, filters);
   return {
     total: m.total ?? 0,
     won: m.won ?? 0,
@@ -168,7 +163,7 @@ export interface GroupRow {
   closeRate: number | null;
 }
 
-export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | null): GroupRow[] {
+export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | null, filters: Filters = {}): GroupRow[] {
   const map = new Map<string, Deal[]>();
   for (const d of uniqueDeals(deals)) {
     const k = keyFn(d);
@@ -181,19 +176,19 @@ export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | n
   }
   return [...map.entries()]
     .map(([key, list]) => {
-      const k = computeKpis(list);
+      const k = computeKpis(list, filters);
       return { key, total: k.total, won: k.won, lost: k.lost, wonValue: k.wonValue, avgTicket: k.avgTicket, closeRate: k.closeRate };
     })
     .sort((a, b) => b.total - a.total);
 }
 
-export function byMonth(deals: Deal[]): { month: string; leads: number; won: number; wonValue: number }[] {
+export function byMonth(deals: Deal[], filters: Filters = {}): { month: string; leads: number; won: number; wonValue: number }[] {
   const map = new Map<string, { leads: number; won: number; wonValue: number }>();
   for (const d of deals) {
     const m = d.addTime.slice(0, 7);
     const r = map.get(m) ?? { leads: 0, won: 0, wonValue: 0 };
     r.leads++;
-    if (d.status === "won") {
+    if (matchesWonPeriod(d, filters)) {
       r.won++;
       r.wonValue += d.value;
     }
