@@ -14,3 +14,13 @@ export function scopedFilters(state: { scope: string; filters: Filters }, scope:
 export function changePipeline(filters: Filters, pipelineId: number | null): Filters {
   return { ...filters, pipelineId, stageId: undefined };
 }
+
+export function changeCreationPeriod(filters: Filters, days: number | null, now = new Date()): Filters {
+  const { from: _from, to: _to, ...remaining } = filters;
+  if (days === null) return remaining;
+  return {
+    ...remaining,
+    from: new Date(now.getTime() - (days - 1) * 86400000).toISOString().slice(0, 10),
+    to: now.toISOString().slice(0, 10),
+  };
+}

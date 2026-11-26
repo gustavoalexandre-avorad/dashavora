@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { CustomFilter, CustomOp } from "@/lib/metrics";
 import type { PipedriveData } from "@/lib/pipedrive.functions";
 import { PERIODS, useFilters } from "./data";
-import { changePipeline } from "@/lib/filter-state";
+import { changeCreationPeriod, changePipeline } from "@/lib/filter-state";
 
 const ALL = "__all";
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -23,21 +23,26 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
   data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
 }) {
   const { filters, setFilters } = useFilters();
-  const periodId = useMemo(() => PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
+  const periodId = useMemo(() => !filters.from && !filters.to ? ALL : PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
   const stages = data.stages.filter((s) => !filters.pipelineId || s.pipelineId === filters.pipelineId).sort((a, b) => a.order - b.order);
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
-      <span className="text-xs text-muted-foreground">Período por criação</span>
-      <Select value={periodId} onValueChange={(v) => { const p = PERIODS.find((x) => x.id === v); if (p) setFilters({ ...filters, from: daysAgo(p.days - 1), to: daysAgo(0) }); }}>
-        <SelectTrigger className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
+      <span className="text-xs text-muted-foreground">Data de criação dos negócios</span>
+      <Select value={periodId} onValueChange={(v) => { if (v === ALL) { setFilters(changeCreationPeriod(filters, null)); return; } const p = PERIODS.find((x) => x.id === v); if (p) setFilters(changeCreationPeriod(filters, p.days)); }}>
+        <SelectTrigger aria-label="Período de criação" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
         <SelectContent>
+          <SelectItem value={ALL}>Todo o histórico</SelectItem>
           {PERIODS.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}
           {periodId === "custom" && <SelectItem value="custom">Personalizado</SelectItem>}
         </SelectContent>
       </Select>
-      <Input type="date" className="h-8 w-[140px] text-xs" value={filters.from ?? ""} onChange={(e) => setFilters({ ...filters, from: e.target.value || undefined })} aria-label="De" />
-      <Input type="date" className="h-8 w-[140px] text-xs" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value || undefined })} aria-label="Até" />
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">Criados de
+        <Input type="date" className="h-8 w-[140px] text-xs" value={filters.from ?? ""} onChange={(e) => setFilters({ ...filters, from: e.target.value || undefined })} aria-label="Criados de" />
+      </label>
+      <label className="flex items-center gap-2 text-xs text-muted-foreground">Até
+        <Input type="date" className="h-8 w-[140px] text-xs" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value || undefined })} aria-label="Criados até" />
+      </label>
       <Select value={String(filters.pipelineId ?? ALL)} onValueChange={(v) => setFilters(changePipeline(filters, v === ALL ? null : Number(v)))}>
         <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
         <SelectContent>

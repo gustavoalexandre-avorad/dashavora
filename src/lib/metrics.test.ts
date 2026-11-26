@@ -19,6 +19,17 @@ const stages: Stage[] = [
 ];
 
 describe("metrics", () => {
+  it("includes deals created in previous months when no creation date limit is selected", () => {
+    const history: Deal[] = [
+      { ...base, id: 101, status: "open", stageId: 1, value: 0, addTime: "2025-01-01 10:00:00" },
+      { ...base, id: 102, status: "won", stageId: 3, value: 100, addTime: "2026-10-31 23:59:59", wonTime: "2026-11-20 10:00:00" },
+      { ...base, id: 103, status: "open", stageId: 1, value: 0, addTime: "2026-11-26 23:59:59" },
+    ];
+    expect(applyFilters(history, {}).map((d) => d.id)).toEqual([101, 102, 103]);
+    expect(applyFilters(history, { from: "2026-10-31", to: "2026-11-26" }).map((d) => d.id)).toEqual([102, 103]);
+    expect(applyFilters(history, { from: "2026-11-01" }).map((d) => d.id)).toEqual([103]);
+    expect(applyFilters(history, { to: "2026-10-31" }).map((d) => d.id)).toEqual([101, 102]);
+  });
   it("ignores deleted deals and computes ticket médio from won deals only", () => {
     const k = computeKpis(applyFilters(deals, {}));
     expect(k.total).toBe(4);

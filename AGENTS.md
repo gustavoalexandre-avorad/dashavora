@@ -36,6 +36,7 @@ use the editor.
 - Metric definitions and aggregation live in `src/lib/semantic-metrics.ts`, reused by existing KPI/group adapters; undefined denominators return null and IDs/options are deduplicated. Why: keep identical measures consistent across views without inventing missing data.
 - Org isolation is enforced by RLS via `is_org_member`/`org_role_of`; platform admin role lives in `user_roles`.
 - The shared dataset provider computes filtered records once and resets connection-specific state through a scope key; explicit null means all pipelines, preventing implicit fallback.
+- Creation-period presets use the shared filter-state helper; full history removes only date bounds. Why: preserve other filters while including older deals across reports.
 - Pipedrive reads use a bounded 60-second isolate-local cache after RLS authorization, with concurrent deduplication; do not persist CRM rows in the database.
 - Current stage occupancy is distinct from historical funnel conversion; only timestamped transition evidence may drive historical stage metrics.
 - Full datasets use authenticated JSON Response server functions to avoid serialization ceilings without truncation.
