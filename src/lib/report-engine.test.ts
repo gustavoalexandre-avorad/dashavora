@@ -37,3 +37,8 @@ it("only accepts supported metrics and visualization types", () => {
     false,
   );
 });
+it("preserves both independent date intervals when saving and reopening report configurations", () => {
+  const filters = { from: "2026-10-01", to: "2026-10-31", wonFrom: "2026-11-01", wonTo: "2026-11-26" };
+  const parsed = reportSchema.parse({ dimension: "owner", metric: "wonValue", filters });
+  expect(reportSchema.parse(JSON.parse(JSON.stringify(parsed))).filters).toEqual(filters);
+});

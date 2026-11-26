@@ -19,6 +19,25 @@ const stages: Stage[] = [
 ];
 
 describe("metrics", () => {
+  it("intersects independent creation and won date intervals with inclusive limits", () => {
+    const history: Deal[] = [
+      { ...base, id: 201, status: "won", stageId: 3, value: 100, addTime: "2026-10-01 00:00:00", wonTime: "2026-11-01 00:00:00" },
+      { ...base, id: 202, status: "won", stageId: 3, value: 200, addTime: "2026-10-31 23:59:59", wonTime: "2026-11-26 23:59:59" },
+      { ...base, id: 203, status: "won", stageId: 3, value: 300, addTime: "2026-09-30 10:00:00", wonTime: "2026-11-20 10:00:00" },
+      { ...base, id: 204, status: "won", stageId: 3, value: 400, addTime: "2026-10-10 10:00:00", wonTime: "2026-10-31 23:59:59" },
+      { ...base, id: 205, status: "won", stageId: 3, value: 500, addTime: "2026-10-10 10:00:00", wonTime: null },
+      { ...base, id: 206, status: "open", stageId: 1, value: 600, addTime: "2026-10-10 10:00:00", wonTime: "2026-11-20 10:00:00" },
+      { ...base, id: 207, status: "won", stageId: 3, value: 700, addTime: "2026-10-10 10:00:00", wonTime: "invalid" },
+    ];
+    const filters = { from: "2026-10-01", to: "2026-10-31", wonFrom: "2026-11-01", wonTo: "2026-11-26" };
+    expect(applyFilters(history, filters).map((d) => d.id)).toEqual([201, 202]);
+    expect(computeKpis(applyFilters(history, filters)).wonValue).toBe(300);
+    expect(applyFilters(history, { wonFrom: "2026-11-01", wonTo: "2026-11-26" }).map((d) => d.id)).toEqual([201, 202, 203]);
+    expect(applyFilters(history, { wonTo: "2026-11-01" }).map((d) => d.id)).toEqual([201, 204]);
+    expect(applyFilters(history, { wonFrom: "2026-11-26" }).map((d) => d.id)).toEqual([202]);
+    expect(applyFilters(history, { ...filters, status: "open" }).map((d) => d.id)).toEqual([]);
+    expect(applyFilters(history, { ...filters, wonFrom: "2026-11-27" }).map((d) => d.id)).toEqual([]);
+  });
   it("includes deals created in previous months when no creation date limit is selected", () => {
     const history: Deal[] = [
       { ...base, id: 101, status: "open", stageId: 1, value: 0, addTime: "2025-01-01 10:00:00" },

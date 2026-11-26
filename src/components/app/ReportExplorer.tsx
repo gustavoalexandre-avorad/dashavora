@@ -242,6 +242,8 @@ export function ReportExplorer({
       "Negócios na amostra",
       "Período de criação inicial",
       "Período de criação final",
+      "Período de ganho inicial",
+      "Período de ganho final",
     ],
     ...display.map((r) => [
       r.label,
@@ -250,6 +252,8 @@ export function ReportExplorer({
       r.values.total,
       filters.from ?? "",
       filters.to ?? "",
+      filters.wonFrom ?? "",
+      filters.wonTo ?? "",
     ]),
     [
       "Total único",
@@ -258,6 +262,8 @@ export function ReportExplorer({
       ds.deals.length,
       filters.from ?? "",
       filters.to ?? "",
+      filters.wonFrom ?? "",
+      filters.wonTo ?? "",
     ],
   ];
   const doSave = async () => {

@@ -16,6 +16,8 @@ export const reportSchema = z.object({
     .object({
       from: z.string().optional(),
       to: z.string().optional(),
+      wonFrom: z.string().optional(),
+      wonTo: z.string().optional(),
       pipelineId: z.number().nullable().optional(),
       stageId: z.number().optional(),
       ownerId: z.number().optional(),

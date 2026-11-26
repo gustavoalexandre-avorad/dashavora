@@ -19,7 +19,7 @@ describe("connection-scoped filters", () => {
 
 describe("creation period", () => {
   it("removes only creation dates for the full history", () => {
-    expect(changeCreationPeriod({ from: "2026-11-01", to: "2026-11-26", pipelineId: 2, ownerId: 9 }, null)).toEqual({ pipelineId: 2, ownerId: 9 });
+    expect(changeCreationPeriod({ from: "2026-11-01", to: "2026-11-26", wonFrom: "2026-11-01", wonTo: "2026-11-26", pipelineId: 2, ownerId: 9 }, null)).toEqual({ wonFrom: "2026-11-01", wonTo: "2026-11-26", pipelineId: 2, ownerId: 9 });
   });
   it("selects an inclusive 30-day creation window across months", () => {
     expect(changeCreationPeriod({ stageId: 5 }, 30, new Date("2026-11-26T14:17:00Z"))).toEqual({ stageId: 5, from: "2026-10-28", to: "2026-11-26" });

@@ -1,4 +1,5 @@
 # Evolução da plataforma
+- [x] Filtros independentes por criação e ganho, combinados por interseção, com limites inclusivos e preservados nos relatórios salvos/exportados; testes de agregação e configuração.
 - [x] Entrega atual: cruzamentos de duas dimensões, seis visualizações compatíveis, comparativos por grupo, detalhamento paginado, CSV/XLSX, relatórios salvos pessoais/compartilhados e dashboard; 16 análises predefinidas nos módulos existentes e safras interativas. Fluxos de salvamento/reabertura/compartilhamento/exclusão, exportação e dashboard verificados com conta conectada.
 - [x] Atividades reais lidas sob demanda, com cache separado: registradas, concluídas, atrasadas hoje, conclusão no prazo com datas válidas e negócios sem atividade futura; não confundir com contato efetivo. Página verificada com 9.270 atividades da safra selecionada.
 - Limites do escopo completo ainda não implementados: pessoas como fonte independente, filtros pela execução/fechamento, metas SLA persistidas, gráficos de dispersão/distribuição e dashboard com ordenação individual. Não tratar esta entrega como conclusão integral das sete fases.

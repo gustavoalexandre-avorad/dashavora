@@ -43,6 +43,8 @@ export interface Filters {
   status?: DealStatus | undefined;
   from?: string | undefined; // YYYY-MM-DD
   to?: string | undefined;
+  wonFrom?: string | undefined; // YYYY-MM-DD, independent of creation dates
+  wonTo?: string | undefined;
   custom?: CustomFilter[] | undefined;
 }
 
@@ -76,6 +78,12 @@ export function applyFilters(deals: Deal[], f: Filters): Deal[] {
     const day = d.addTime.slice(0, 10);
     if (f.from && day < f.from) return false;
     if (f.to && day > f.to) return false;
+    if (f.wonFrom || f.wonTo) {
+      if (d.status !== "won" || !d.wonTime || !Number.isFinite(Date.parse(d.wonTime))) return false;
+      const wonDay = d.wonTime.slice(0, 10);
+      if (f.wonFrom && wonDay < f.wonFrom) return false;
+      if (f.wonTo && wonDay > f.wonTo) return false;
+    }
     for (const c of f.custom ?? []) if (!matchCustom(d.custom[c.key] ?? null, c)) return false;
     return true;
   });

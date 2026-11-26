@@ -71,6 +71,17 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
         </SelectContent>
       </Select>
       <CustomFilters fields={data.fields} deals={data.deals} />
+      <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
+        <span className="text-xs text-muted-foreground">Data de ganho dos negócios</span>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">Ganhos de
+          <Input type="date" className="h-8 w-[140px] text-xs" value={filters.wonFrom ?? ""} onChange={(e) => setFilters({ ...filters, wonFrom: e.target.value || undefined })} aria-label="Ganhos de" />
+        </label>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">Até
+          <Input type="date" className="h-8 w-[140px] text-xs" value={filters.wonTo ?? ""} onChange={(e) => setFilters({ ...filters, wonTo: e.target.value || undefined })} aria-label="Ganhos até" />
+        </label>
+        {(filters.wonFrom || filters.wonTo) && <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Limpar datas de ganho" title="Limpar datas de ganho" onClick={() => setFilters({ ...filters, wonFrom: undefined, wonTo: undefined })}><X className="h-3.5 w-3.5" /></Button>}
+        {filters.wonFrom && filters.wonTo && filters.wonFrom > filters.wonTo && <span role="alert" className="text-xs text-destructive">A data inicial de ganho deve ser anterior à final.</span>}
+      </div>
       {(filters.custom ?? []).map((c, i) => {
         const f = data.fields.find((x) => x.key === c.key);
         return (
