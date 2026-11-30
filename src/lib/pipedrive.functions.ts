@@ -206,6 +206,7 @@ export const getPipedriveData = createServerFn({ method: "GET" })
           ownerName: usersById.get(Number(owner)) ?? "—",
           addTime: String(d.add_time ?? ""),
           wonTime: (d.won_time as string) ?? null,
+          stageChangeTime: (d.stage_change_time as string) ?? null,
           lostReason: (d.lost_reason as string) ?? null,
           activitiesCount: Number(d.done_activities_count ?? 0),
           orgName: (d.org_name as string) ?? null,

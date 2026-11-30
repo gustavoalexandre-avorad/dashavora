@@ -46,3 +46,4 @@ use the editor.
 - Saved reports store validated configurations only, scoped to organization/connection with RLS; only authors edit, and only managers/owners share. Why: support personal dashboards without storing CRM data or widening operational access.
 - Spreadsheet exports dynamically load the workbook library in the browser. Why: keep heavy export dependencies out of initial rendering and server execution.
 - Individual activities are fetched on demand with a separate authorized short cache; overdue compares due date to the read date and completion is never classified as contact. Why: keep core dashboards fast and avoid fabricated contact evidence.
+- Funil das CRCs: stage-change dates come from Pipedrive stage_change_time (last change only); funnel math lives in src/lib/crc-funnel.ts. Why: no full stage history without events.

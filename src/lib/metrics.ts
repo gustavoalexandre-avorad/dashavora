@@ -15,6 +15,7 @@ export interface Deal {
   ownerName: string;
   addTime: string;
   wonTime: string | null;
+  stageChangeTime?: string | null;
   lostReason: string | null;
   activitiesCount: number;
   orgName: string | null;

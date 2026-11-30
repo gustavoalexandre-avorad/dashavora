@@ -14,6 +14,7 @@ const NAV = [
   { to: "/dashboard", label: "Visão Geral", icon: LayoutDashboard },
   { to: "/comercial", label: "Relatórios Comerciais", icon: BarChart3 },
   { to: "/marketing", label: "Marketing e Aquisição", icon: Megaphone },
+  { to: "/funil-crc", label: "Funil das CRCs", icon: Users },
   { to: "/equipe", label: "Equipe e Produtividade", icon: Users },
   { to: "/atividades", label: "Atividades e SLA", icon: Users },
   { to: "/financeiro", label: "Análises Financeiras", icon: Coins },
