@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { loadDataset, saveDataset } from "@/lib/dataset-store";
 import { useAuth } from "@/hooks/useAuth";
 import { getActivities, type Activity } from "@/lib/activities.functions";
 import { activitySummary } from "@/lib/activity-metrics";
@@ -43,17 +44,30 @@ function Activities() {
   const conn = ds.conn?.id;
   const [page, setPage] = useState(0),
     [search, setSearch] = useState("");
+  type ActivityData = { activities: Activity[]; fetchedAt: string };
+  const userId = user?.id;
+  // Last complete read kept on this device: shown at once while the live read refreshes it.
+  const [stored, setStored] = useState<ActivityData | undefined>();
+  useEffect(() => {
+    if (!userId || !conn) return;
+    let active = true;
+    void loadDataset<ActivityData>(userId, `activities:${conn}`).then((data) => { if (active) setStored(data); });
+    return () => { active = false; };
+  }, [userId, conn]);
   const q = useQuery({
-    queryKey: ["activities", conn, user?.id],
-    enabled: !!conn,
+    queryKey: ["activities", conn, userId],
+    enabled: !!conn && !!userId,
     staleTime: 120000,
     queryFn: async ({ signal }) => {
-      if (!conn) throw new Error("Conexão não selecionada");
+      if (!conn || !userId) throw new Error("Conexão não selecionada");
       const response = await read({ data: { connectionId: conn } });
       signal.throwIfAborted();
       if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
-      return await response.json() as { activities: Activity[]; fetchedAt: string };
+      const data = await response.json() as ActivityData;
+      void saveDataset(userId, `activities:${conn}`, data);
+      return data;
     },
+    placeholderData: () => stored,
   });
   const all = useMemo(() => {
     const ids = new Set(ds.deals.map((d) => d.id));
@@ -85,6 +99,11 @@ function Activities() {
         Atividades vinculadas aos negócios criados no período filtrado; não é período de execução.
         Conclusão não comprova contato efetivo.
       </p>
+      {q.isPlaceholderData && (
+        <p className="text-xs text-muted-foreground">
+          Mostrando a leitura de {new Date(q.data.fetchedAt).toLocaleString("pt-BR")} enquanto busca a versão atual do Pipedrive…
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard label="Atividades registradas" value={num(m.total)} />
         <KpiCard label="Concluídas" value={num(m.done)} />
