@@ -30,7 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture
-- Provider identity fields are server-owned and all credentialed Pipedrive requests validate HTTPS destinations with redirect rejection; refresh uses a database lease. Why: prevent credential exfiltration and cross-isolate refresh races.
+- Provider identity fields are server-owned and all credentialed Pipedrive requests validate HTTPS destinations; use manual redirects and reject every redirect response (Worker-compatible). Refresh uses a database lease. Why: prevent credential exfiltration and cross-isolate refresh races.
 - Member writes and seat checks use locked database operations with durable audit rows; account operations reconcile outside that transaction. Why: Auth and database changes cannot share one transaction.
 - Account-bound browser caches clear on identity change; commercial datasets are disabled in administrative views. Why: prevent stale cross-account data and unnecessary CRM reads.
 - Full datasets omit only null custom fields, retaining missing-as-null semantics and the verified Response transport. Why: compact payloads without truncating deals or exceeding RPC string output limits.

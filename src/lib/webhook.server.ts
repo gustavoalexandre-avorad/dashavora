@@ -1,3 +1,19 @@
+import { pipedriveUrl } from "./provider-policy";
+
+/** Validate the destination before attaching credentials; never follow redirects. */
+export async function registerWebhook(apiDomain: string, token: string, payload: Record<string, unknown>) {
+  const response = await fetch(pipedriveUrl(apiDomain, "/webhooks"), {
+    method: "POST",
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (response.status >= 300 && response.status < 400) throw new Error("Redirecionamento Pipedrive recusado.");
+  if (!response.ok) throw new Error(`Pipedrive não confirmou a assinatura [${response.status}].`);
+  return response;
+}
+
 export async function webhookPassword(connectionId: string) {
   const secret = process.env["TOKEN_ENCRYPTION_KEY"];
   if (!secret) throw new Error("Proteção de eventos não configurada.");

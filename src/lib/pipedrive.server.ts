@@ -27,7 +27,7 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
   if (!clientId || !clientSecret) throw new Error("Credenciais do aplicativo Pipedrive não configuradas");
   const res = await fetch("https://oauth.pipedrive.com/oauth/token", {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(15_000),
     headers: {
       Authorization: `Basic ${btoa(`${clientId}:${clientSecret}`)}`,
@@ -35,6 +35,7 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
     },
     body: new URLSearchParams(body),
   });
+  if (res.status >= 300 && res.status < 400) throw new Error("Redirecionamento Pipedrive recusado.");
   if (!res.ok) throw new Error(`Pipedrive OAuth falhou [${res.status}]. Reconecte se a autorização expirou.`);
   const token = await res.json() as TokenResponse;
   pipedriveUrl(token.api_domain, "/users/me");
@@ -109,7 +110,8 @@ export async function pdGet<T>(access: { token: string; apiDomain: string }, pat
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
   for (let attempt = 0; attempt < 3; attempt++) {
     const started = Date.now();
-    const res = await fetch(url, { redirect: "error", headers: { Authorization: `Bearer ${access.token}` }, signal: AbortSignal.timeout(remainingReadTime(deadline)) });
+    const res = await fetch(url, { redirect: "manual", headers: { Authorization: `Bearer ${access.token}` }, signal: AbortSignal.timeout(remainingReadTime(deadline)) });
+    if (res.status >= 300 && res.status < 400) throw new Error("Redirecionamento Pipedrive recusado.");
     console.info("pipedrive_request", { path, version, status: res.status, durationMs: Date.now() - started, attempt });
     if (res.status === 429 || res.status >= 500) {
       if (attempt === 2) throw new Error(`Pipedrive respondeu [${res.status}]. Tente novamente em instantes.`);

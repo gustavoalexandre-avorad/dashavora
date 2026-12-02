@@ -1,4 +1,5 @@
 # Evolução da plataforma
+- [x] Revisão dos sete alertas de segurança selecionados: proteções de campos e remetente ativo confirmadas no banco, helpers verificados em sessão autenticada, recuperação por gestores bloqueada e testada; redirecionamentos do Pipedrive recusados de forma compatível com a publicação. Nenhum usuário ou dado real alterado.
 - [x] Auditoria completa inicial de performance: código, banco, RLS, consultas, fluxos autenticados e baseline real documentados em docs/performance-audit.md; 52 testes aprovados. Nenhuma otimização aplicada antes do diagnóstico.
 - [x] Primeiro lote de otimizações: campos do provedor protegidos, limites de assentos transacionais, helpers de perfil restritos, cache por identidade, administração paginada, matriz indexada/paginada, cálculos seletivos e payload sem campos nulos; comparação em docs/performance-audit.md.
 - [ ] Validação publicada e capacidade: dependem de publicação e novas amostras; leitura completa de atividades não concluiu no prazo observado, devendo ser investigada antes de declarar o plano integralmente finalizado.
