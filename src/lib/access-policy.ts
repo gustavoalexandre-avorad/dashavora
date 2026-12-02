@@ -1,4 +1,6 @@
 export type ClinicRole = "owner" | "manager" | "operator";
+export const canViewClientPanels = (platformAdmin: boolean, activeMember: boolean, status: string) =>
+  status === "active" && (platformAdmin || activeMember);
 export const canManageClinic = (role: string | null | undefined) => role === "owner" || role === "manager";
 export const canChangeMember = (actor: string, target: string, self: boolean) => !self && target !== "owner" && (actor === "owner" || actor === "manager" && target === "operator");
 export async function hashToken(token: string) {

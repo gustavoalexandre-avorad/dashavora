@@ -4,25 +4,31 @@ import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Deal, Stage, CustomValue } from "./metrics";
+import { canViewClientPanels } from "./access-policy";
 
 export const getWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { pipedriveConfig } = await import("./pipedrive.server");
     const { supabase, userId } = context;
-    const [membershipsR, prefsR, connectionsR] = await Promise.all([
-      supabase.from("organization_members").select("role, organization_id, organizations(id, name)").eq("user_id", userId),
+    const [membershipsR, prefsR, connectionsR, adminR, orgsR] = await Promise.all([
+      supabase.from("organization_members").select("role, organization_id, organizations(id, name)").eq("user_id", userId).eq("status", "active"),
       supabase.from("user_preferences").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("pipedrive_connections").select("*").order("created_at"),
+      supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+      supabase.from("organizations").select("id,name,status").eq("status", "active").order("name"),
     ]);
-    for (const result of [membershipsR, prefsR, connectionsR]) if (result.error) throw new Error(result.error.message);
+    for (const result of [membershipsR, prefsR, connectionsR, adminR, orgsR]) if (result.error) throw new Error(result.error.message);
     const memberships = membershipsR.data; const prefs = prefsR.data; const connections = connectionsR.data;
-    const orgs = (memberships ?? []).map((m) => ({ id: m.organization_id, name: m.organizations?.name ?? "Clínica", role: m.role }));
+    const platformAdmin = adminR.data === true;
+    const orgs = (orgsR.data ?? []).filter((o) => canViewClientPanels(platformAdmin, (memberships ?? []).some((m) => m.organization_id === o.id), o.status))
+      .map((o) => ({ id: o.id, name: o.name, role: memberships?.find((m) => m.organization_id === o.id)?.role ?? null }));
     const activeOrgId = prefs?.active_organization_id && orgs.some((o) => o.id === prefs.active_organization_id) ? prefs.active_organization_id : orgs[0]?.id ?? null;
     const orgConnections = (connections ?? []).filter((c) => c.organization_id === activeOrgId);
     const activeConnection = orgConnections.find((c) => c.id === prefs?.active_connection_id) ?? orgConnections[0] ?? null;
     return {
       appConfigured: pipedriveConfig().configured,
+      platformAdmin,
       orgs,
       activeOrgId,
       role: orgs.find((o) => o.id === activeOrgId)?.role ?? null,
@@ -38,8 +44,12 @@ export const setActive = createServerFn({ method: "POST" })
     const { data: prefs } = await context.supabase.from("user_preferences").select("active_organization_id").eq("user_id", context.userId).maybeSingle();
     const orgId = data.organizationId ?? prefs?.active_organization_id;
     if (!orgId) throw new Error("Clínica não autorizada.");
-    const { data: member } = await context.supabase.from("organization_members").select("role").eq("organization_id", orgId).eq("user_id", context.userId).maybeSingle();
-    if (!member) throw new Error("Clínica não autorizada.");
+    const [adminR, memberR, orgR] = await Promise.all([
+      context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+      context.supabase.rpc("is_org_member", { _org: orgId, _user: context.userId }),
+      context.supabase.from("organizations").select("status").eq("id", orgId).maybeSingle(),
+    ]);
+    if (adminR.error || memberR.error || orgR.error || !canViewClientPanels(adminR.data === true, memberR.data === true, orgR.data?.status ?? "")) throw new Error("Clínica não autorizada.");
     if (data.connectionId) {
       const { data: connection, error } = await context.supabase.from("pipedrive_connections").select("organization_id").eq("id", data.connectionId).maybeSingle();
       if (error || !connection || connection.organization_id !== orgId) throw new Error("Conexão não pertence à clínica selecionada.");

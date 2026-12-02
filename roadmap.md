@@ -1,4 +1,5 @@
 # Evolução da plataforma
+- [x] Administrador da plataforma visualiza todos os painéis com seleção de cliente e botão “Ver painéis”, sem criar vínculos artificiais; validado com dados reais da Integrar Poa e troca de cliente no celular. 11 testes passaram.
 - [x] Datas de criação preservam a base de leads; datas de ganho limitam somente vendas e suas métricas, incluindo numeradores de conversão, nos módulos, safras e relatórios salvos/exportados.
 - [x] Entrega atual: cruzamentos de duas dimensões, seis visualizações compatíveis, comparativos por grupo, detalhamento paginado, CSV/XLSX, relatórios salvos pessoais/compartilhados e dashboard; 16 análises predefinidas nos módulos existentes e safras interativas. Fluxos de salvamento/reabertura/compartilhamento/exclusão, exportação e dashboard verificados com conta conectada.
 - [x] Atividades reais lidas sob demanda, com cache separado: registradas, concluídas, atrasadas hoje, conclusão no prazo com datas válidas e negócios sem atividade futura; não confundir com contato efetivo. Página verificada com 9.270 atividades da safra selecionada.

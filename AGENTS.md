@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture
+- Platform admins select active client dashboards through user preferences and additive SELECT-only RLS policies; keep client roles nullable without artificial memberships. Why: grant cross-client panel reading without expanding management rights or exposing others' private reports.
 - Pipedrive is the source of truth: deals/stages/users/fields are read live via `src/lib/pipedrive.functions.ts`, never replicated into the database. Why: spec forbids a second CRM.
 - Pipedrive OAuth tokens live only in `pipedrive_tokens` (no client grants), AES-GCM encrypted with TOKEN_ENCRYPTION_KEY. Why: tokens must never reach the browser.
 - Metrics are pure functions in `src/lib/metrics.ts` (tested), computed client-side over the fetched dataset so filters don't trigger new API calls. Why: respect Pipedrive rate limits.

@@ -26,13 +26,13 @@ function Page() {
       <Panel title="Conta">
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
           <div><dt className="text-xs text-muted-foreground">E-mail</dt><dd>{user?.email}</dd></div>
-          <div><dt className="text-xs text-muted-foreground">Seu perfil</dt><dd>{ws.data?.role ? ROLE[ws.data.role] : "—"}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Seu perfil</dt><dd>{ws.data?.platformAdmin ? "Administrador da plataforma" : ws.data?.role ? ROLE[ws.data.role] : "—"}</dd></div>
         </dl>
       </Panel>
       <Panel title="Clínica ativa">
         <Select value={ws.data?.activeOrgId ?? ""} onValueChange={async (v) => { await activate({ data: { organizationId: v, connectionId: null } }); qc.invalidateQueries(); }}>
           <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
-          <SelectContent>{ws.data?.orgs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name} · {ROLE[o.role]}</SelectItem>)}</SelectContent>
+          <SelectContent>{ws.data?.orgs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}{o.role ? ` · ${ROLE[o.role]}` : ""}</SelectItem>)}</SelectContent>
         </Select>
       </Panel>
       {ws.data?.activeOrgId && (ws.data.role === "owner" || ws.data.role === "manager") && <MembersPanel key={ws.data.activeOrgId} organizationId={ws.data.activeOrgId} role={ws.data.role} />}

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, KeyRound, Power, Trash2, UserMinus } from "lucide-react";
+import { ArrowLeft, KeyRound, Power, Trash2, UserMinus, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { ClientForm } from "@/components/app/ClientForm";
 import { AccessLink, ROLE_LABELS, lastAccess } from "@/components/app/access-ui";
 import { adminAddUser, adminDeleteClient, adminGetClient, adminSaveClient, adminSetClientStatus, adminUpdateUser } from "@/lib/admin.functions";
 import { useAuth } from "@/hooks/useAuth";
+import { setActive } from "@/lib/pipedrive.functions";
 
 export const Route = createFileRoute("/_app/admin/clientes/$id")({
   head: () => ({ meta: [{ title: "Cliente — Administração Dash Ávora" }, { name: "description", content: "Dados, usuários e acessos do cliente." }, { property: "og:title", content: "Cliente — Administração Dash Ávora" }, { property: "og:description", content: "Dados, usuários e acessos do cliente." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -29,6 +30,7 @@ function ClientPage() {
   const get = useServerFn(adminGetClient), save = useServerFn(adminSaveClient), setStatus = useServerFn(adminSetClientStatus), del = useServerFn(adminDeleteClient), add = useServerFn(adminAddUser), upd = useServerFn(adminUpdateUser);
   const q = useQuery({ queryKey: ["admin", "client", id], queryFn: () => get({ data: { id } }) });
   const qc = useQueryClient(), navigate = useNavigate();
+  const activate = useServerFn(setActive);
   const [busy, setBusy] = useState(false), [url, setUrl] = useState("");
   const [email, setEmail] = useState(""), [name, setName] = useState(""), [role, setRole] = useState<Role>("owner");
   async function run(action: () => Promise<unknown>, ok?: string) { setBusy(true); try { await action(); await qc.invalidateQueries({ queryKey: ["admin"] }); if (ok) toast.success(ok); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }
@@ -41,6 +43,11 @@ function ClientPage() {
     <Link to="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Clientes</Link>
     <PageHeader title={client.name} description={`Identificador: ${client.slug ?? "—"}`} actions={<div className="flex gap-2">
       <Badge variant={blocked ? "destructive" : "secondary"} className="self-center">{blocked ? "Bloqueado" : "Ativo"}</Badge>
+      <Button variant="outline" disabled={busy || blocked} onClick={() => run(async () => {
+        await activate({ data: { organizationId: id, connectionId: null } });
+        await qc.invalidateQueries({ queryKey: ["workspace"] });
+        await navigate({ to: "/dashboard" });
+      })}><LayoutDashboard className="h-4 w-4" /> Ver painéis</Button>
       <Button variant="outline" disabled={busy} onClick={() => { if (blocked || confirm("Bloquear este cliente? Todos os usuários perdem o acesso imediatamente.")) run(() => setStatus({ data: { id, status: blocked ? "active" : "blocked" } }), blocked ? "Cliente ativado" : "Cliente bloqueado"); }}><Power className="h-4 w-4" /> {blocked ? "Ativar" : "Bloquear"}</Button>
       <Button variant="destructive" disabled={busy} onClick={() => { if (prompt(`Esta ação exclui o cliente, suas conexões e relatórios salvos. Digite ${client.slug ?? client.name} para confirmar.`) === (client.slug ?? client.name)) run(async () => { await del({ data: { id } }); await navigate({ to: "/admin" }); }, "Cliente excluído"); }}><Trash2 className="h-4 w-4" /> Excluir</Button>
     </div>} />
