@@ -31,12 +31,7 @@ export const getActivities = createServerFn({ method: "GET" })
       const deadline = started + READ_BUDGET_MS;
       const access = await getAccess(conn.id, conn.api_domain ?? "");
       const items: Activity[] = [];
-      const seen = new Set<string>();
-      let cursor: string | undefined;
-      let pages = 0;
-      do {
-        const response = await pdGet<{
-          data: {
+      type RawActivity = {
             id: number;
             subject: string;
             type: string;
@@ -47,11 +42,12 @@ export const getActivities = createServerFn({ method: "GET" })
             done: boolean;
             marked_as_done_time: string | null;
             is_deleted: boolean;
-          }[];
-          additional_data?: { next_cursor?: string | null };
-        }>(access, "/activities", { limit: 500, ...(cursor ? { cursor } : {}) }, "v2", deadline);
-        pages++;
-        for (const a of response.data ?? [])
+            update_time?: string | null;
+      };
+      const { readAllRecords } = await import("./deal-reader");
+      const pages = await readAllRecords<RawActivity>(
+        (path, params) => pdGet(access, path, params, "v2", deadline),
+        (rows) => { for (const a of rows)
           if (!a.is_deleted)
             items.push({
               id: a.id,
@@ -63,13 +59,9 @@ export const getActivities = createServerFn({ method: "GET" })
               due: a.due_date || null,
               done: a.done,
               doneAt: a.marked_as_done_time,
-            });
-        const next = response.additional_data?.next_cursor;
-        if (!next) break;
-        if (seen.has(next)) throw new Error("Paginação de atividades repetida");
-        seen.add(next);
-        cursor = next;
-      } while (cursor);
+            }); },
+        { paths: ["/activities"] },
+      );
       console.info("pipedrive_activities", { records: items.length, pages, durationMs: Date.now() - started });
       return {
         activities: [...new Map(items.map((a) => [a.id, a])).values()],

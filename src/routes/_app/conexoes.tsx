@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { CheckCircle2, Clock } from "lucide-react";
@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader, Panel } from "@/components/app/ui";
-import { usePipedrive, useWorkspace } from "@/components/app/data";
-import { disconnectPipedrive, setActive, startPipedriveOAuth, updateConnectionMapping } from "@/lib/pipedrive.functions";
+import { useWorkspace } from "@/components/app/data";
+import { useAuth } from "@/hooks/useAuth";
+import { disconnectPipedrive, getPipedriveMetadata, setActive, startPipedriveOAuth, updateConnectionMapping } from "@/lib/pipedrive.functions";
 import { enableWebhook } from "@/lib/webhook.functions";
 
 export const Route = createFileRoute("/_app/conexoes")({
@@ -38,7 +39,17 @@ function Page() {
   const activate = useServerFn(setActive);
   const enableEvents = useServerFn(enableWebhook);
   const conn = ws.data?.activeConnection ?? null;
-  const pd = usePipedrive(conn?.id);
+  const { user } = useAuth();
+  const readMetadata = useServerFn(getPipedriveMetadata);
+  const pd = useQuery({
+    queryKey: ["pipedrive-metadata", conn?.id, user?.id],
+    enabled: !!conn && !!user,
+    staleTime: 120_000,
+    queryFn: () => {
+      if (!conn) throw new Error("Conexão não selecionada");
+      return readMetadata({ data: { connectionId: conn.id } });
+    },
+  });
   const canManage = ws.data?.role === "owner" || ws.data?.role === "manager";
 
   useEffect(() => {
@@ -111,6 +122,7 @@ function Page() {
         </Panel>
       ))}
 
+      {pd.error && <p role="alert" className="text-sm text-destructive">{pd.error.message}</p>}
       {conn && pd.data && (
         <Panel title="Mapeamento de indicadores">
           <p className="mb-4 text-sm text-muted-foreground">Indique quais etapas representam agendamento e comparecimento, e qual campo guarda a origem do lead.</p>

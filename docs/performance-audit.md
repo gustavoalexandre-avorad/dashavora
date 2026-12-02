@@ -281,3 +281,31 @@ Foi testado um DTO string JSON, mas o conjunto de 48,8 MB excedeu o limite de sa
 - A análise profunda examinou a versão anterior às correções e encontrou sete achados: domínios/limites, exposição de helpers de papel/vínculo, convites com remetente desativado e recuperação por gestores. As correções foram aplicadas, mas não há nova análise profunda da versão atual nem comprovação completa de todas as ações de Auth.
 - Não foram adicionados índices sem necessidade medida, serviços pagos, réplicas CRM ou carga agressiva. Bundle de produção, memória, commits React, métricas pós-publicação e capacidade de 1.000 clientes continuam não medidos.
 - A entrega é um **primeiro lote**, não conclusão integral do plano de escalabilidade. Publicar e medir novos visitantes é uma etapa separada.
+
+## 9. Lentidão reportada às 20:39 UTC — leitura paralela
+
+**Regra:** os relatórios precisam carregar sem esperas evitáveis, mantendo todos os negócios e atividades; configurar a conexão não precisa aguardar o histórico comercial.
+
+- Log publicado imediatamente anterior: 28.429 negócios, 58 páginas, 15.136 ms no leitor; maior parte da sequência era de negócios arquivados.
+- Leitura forçada autenticada local antes: 16.239 ms. Depois: 9.144 ms (44% menor nessa comparação), mesmos 28.429 IDs, sem exclusões nem cópia CRM no banco. O tempo interno do leitor caiu de 14.435 para 7.914 ms nessa amostra; páginas aumentaram de 58 para 69 por sondagens/limites de intervalos.
+- Uma abertura posterior do dashboard levou 24,2 s e o leitor 17.608 ms: **a melhora não é estável nem a lentidão está integralmente resolvida**. Latência externa e distribuição desigual entre intervalos ainda influenciam o resultado. Não apresentar a melhor amostra como prazo garantido.
+- Atividades passaram a usar o mesmo leitor completo por intervalos. Primeira validação concluída: 185.344 registros/376 páginas em 48.647 ms; tela pronta em 53,29 s, com 10.242 atividades nos filtros atuais. Antes, o teste de 120 s não havia concluído; não há uma comparação equivalente que prove percentual de melhora.
+- Conexões agora busca somente etapas, pipelines e nomes de campos sob autorização. Página com quatro seletores de mapeamento pronta em 5,04 s, sem necessidade de download de negócios.
+
+### Cobertura conferida no código
+
+| Local/fluxo | Situação |
+|---|---|
+| Visão Geral, Comercial, Marketing, Equipe, Financeiro, Funil das CRCs | Leem o mesmo dataset completo via DataGate; leitor atualizado atende todas. Dashboard/Marketing executados com dados reais. |
+| Construtor, matrizes, relatórios salvos e exportações | Reutilizam dataset via ReportExplorer/SavedDashboard; não iniciam outra paginação CRM. Código lido; fórmulas/exportações preservadas. |
+| Atualizar, atualização automática, foco da janela, troca de cliente | usePipedrive/useSharedDataset chamam o mesmo leitor autorizado; frescor, chaves por conta e limpeza preservados. Código lido. |
+| Atividades e SLA | Caminho separado getActivities antes sequencial; agora usa intervalos com no máximo quatro solicitações, completo e deduplicado. Executado com resultado real. |
+| Conexões / mapeamento | Caminho separado antes baixava negócios; agora somente metadados. Executado. OAuth e permissões não alterados. |
+| Configurações, administração e detalhe do cliente | Código lido: não iniciam dataset comercial; continuam consultas administrativas paginadas existentes. |
+| Banco e jobs | Não introduzidos jobs, réplicas ou alterações no banco; logs publicados identificam espera externa, não SQL. Funções de banco não participam da paginação externa. |
+
+- Intervalos têm início inclusivo, fim exclusivo e ambas as pontas do histórico ilimitadas; cursores independentes, fallback integral se a data faltar, falha sem publicar resultado parcial, deduplicação por ID preservada.
+- Documentação consultada: `https://developers.pipedrive.com/docs/api/v1/Deals` e `/Activities`. A API rejeitou milissegundos nos limites; envio ajustado para RFC3339 sem fração, confirmado com leitura real.
+- 29 testes de leitor, atividades, filtros, métricas, cache e destinos aprovados. Dashboard, Marketing, Atividades e Conexões sem erros de execução; compilação automática aprovada.
+- Reduzir permissões no aplicativo Developer não diminui páginas ou volume e pode interromper relatórios. Nenhuma permissão, usuário, dado concluído, token ou configuração de produção foi alterado.
+- Próximas medições: versão publicada e amostras repetidas sem testes concorrentes; distribuição dos intervalos e latência do Pipedrive. Atividades continuam pesadas pelo volume completo, sem prometer abertura instantânea.

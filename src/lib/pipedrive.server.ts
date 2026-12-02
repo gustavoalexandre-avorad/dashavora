@@ -121,7 +121,11 @@ export async function pdGet<T>(access: { token: string; apiDomain: string }, pat
       await new Promise((r) => setTimeout(r, delay));
       continue;
     }
-    if (!res.ok) throw new Error(`Pipedrive respondeu [${res.status}]. Não foi possível completar a leitura.`);
+    if (!res.ok) {
+      const failure = await res.json().catch(() => null) as { error?: string; error_info?: string } | null;
+      console.warn("pipedrive_read_rejected", { path, status: res.status, error: failure?.error, info: failure?.error_info });
+      throw new Error(`Pipedrive respondeu [${res.status}]. Não foi possível completar a leitura.`);
+    }
     const body = await res.json() as T & { success?: boolean; error?: string };
     if (body.success === false) throw new Error(`Pipedrive recusou a leitura: ${body.error ?? "erro não informado"}`);
     return body;

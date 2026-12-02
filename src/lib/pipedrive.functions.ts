@@ -139,6 +139,28 @@ export interface PipedriveData {
 
 const FILTERABLE = new Set(["enum", "set", "varchar", "varchar_auto", "text", "double", "monetary", "date", "user", "int", "phone"]);
 
+/** Mapping needs metadata only, never the full CRM history. */
+export const getPipedriveMetadata = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ connectionId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { data: conn, error } = await context.supabase.from("pipedrive_connections").select("id,api_domain").eq("id", data.connectionId).maybeSingle();
+    if (error || !conn?.api_domain) throw new Error("Conexão não encontrada ou sem permissão.");
+    const { getAccess, pdGet } = await import("./pipedrive.server");
+    const access = await getAccess(conn.id, conn.api_domain);
+    type Resp<T> = { data: T[] | null };
+    const [stages, pipelines, fields] = await Promise.all([
+      pdGet<Resp<{ id: number; name: string; pipeline_id: number; order_nr: number }>>(access, "/stages", { limit: 500 }, "v2"),
+      pdGet<Resp<{ id: number; name: string }>>(access, "/pipelines", { limit: 500 }, "v2"),
+      pdGet<Resp<{ key: string; name: string; field_type: string; edit_flag: boolean }>>(access, "/dealFields", { limit: 500 }),
+    ]);
+    return {
+      stages: (stages.data ?? []).map(s => ({ id: s.id, name: s.name, pipelineId: s.pipeline_id, order: s.order_nr })),
+      pipelines: pipelines.data ?? [],
+      fields: (fields.data ?? []).filter(f => f.edit_flag ? FILTERABLE.has(f.field_type) : ["origin", "channel", "label", "lost_reason"].includes(f.key)).map(f => ({ key: f.key, name: f.name })),
+    };
+  });
+
 export const getPipedriveData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ connectionId: z.string().uuid(), force: z.boolean().optional() }))
@@ -194,14 +216,10 @@ export const getPipedriveData = createServerFn({ method: "GET" })
     const lost = new Set<string>();
     const truncated = false;
     const seenIds = new Set<number>();
-    let pages = 0;
-    await Promise.all(["/deals", "/deals/archived"].map(async (path) => {
-    let cursor: string | undefined;
-    const seenCursors = new Set<string>();
-    while (true) {
-      const r = await pdGet<{ data: any[] | null; additional_data?: { next_cursor?: string | null } }>(access, path, { limit: 500, include_fields: "done_activities_count", include_option_labels: "true", ...(cursor ? { cursor } : {}) }, "v2", deadline);
-      pages++;
-      for (const d of r.data ?? []) {
+    const { readAllDeals } = await import("./deal-reader");
+    const pages = await readAllDeals<any>(
+      (path, params) => pdGet(access, path, params, "v2", deadline),
+      (rows) => { for (const d of rows) {
         if (seenIds.has(Number(d.id))) continue;
         seenIds.add(Number(d.id));
         const owner = d.owner_id as number;
@@ -230,13 +248,8 @@ export const getPipedriveData = createServerFn({ method: "GET" })
           personName: (d.person_name as string) ?? null,
           custom,
         });
-      }
-      const next = r.additional_data?.next_cursor;
-      if (!next) break;
-      if (seenCursors.has(next)) throw new Error("Paginação repetida no Pipedrive. Nenhum relatório parcial foi publicado.");
-      seenCursors.add(next); cursor = next;
-    }
-    }));
+      } },
+    );
 
     await context.supabase.from("pipedrive_connections").update({ last_synced_at: new Date().toISOString() }).eq("id", conn.id);
 
