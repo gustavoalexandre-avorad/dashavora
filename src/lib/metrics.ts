@@ -97,7 +97,7 @@ export interface Kpis {
 }
 
 export function computeKpis(deals: Deal[], filters: Filters = {}): Kpis {
-  const m = semanticMetrics(deals, filters);
+  const m = semanticMetrics(deals, filters, ["total", "won", "lost", "open", "wonValue", "avgTicket", "conversion", "closeRate"]);
   return {
     total: m.total ?? 0,
     won: m.won ?? 0,
@@ -142,8 +142,10 @@ export interface FunnelRow {
 
 export function funnel(deals: Deal[], stages: Stage[], pipelineId: number): FunnelRow[] {
   const ps = stages.filter((s) => s.pipelineId === pipelineId).sort((a, b) => a.order - b.order);
+  const counts = new Map<number, number>();
+  for (const deal of deals) if (deal.pipelineId === pipelineId && deal.status !== "deleted") counts.set(deal.stageId, (counts.get(deal.stageId) ?? 0) + 1);
   return ps.map((s) => {
-    const reached = reachedStage(deals, stages, s.id);
+    const reached = counts.get(s.id) ?? 0;
     const row = {
       stageId: s.id,
       name: s.name,
@@ -164,7 +166,7 @@ export interface GroupRow {
   closeRate: number | null;
 }
 
-export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | null, filters: Filters = {}): GroupRow[] {
+export function groupBuckets(deals: Deal[], keyFn: (d: Deal) => string | string[] | null) {
   const map = new Map<string, Deal[]>();
   for (const d of uniqueDeals(deals)) {
     const k = keyFn(d);
@@ -175,7 +177,10 @@ export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | n
       map.set(key, list);
     }
   }
-  return [...map.entries()]
+  return map;
+}
+export function groupBy(deals: Deal[], keyFn: (d: Deal) => string | string[] | null, filters: Filters = {}): GroupRow[] {
+  return [...groupBuckets(deals, keyFn).entries()]
     .map(([key, list]) => {
       const k = computeKpis(list, filters);
       return { key, total: k.total, won: k.won, lost: k.lost, wonValue: k.wonValue, avgTicket: k.avgTicket, closeRate: k.closeRate };

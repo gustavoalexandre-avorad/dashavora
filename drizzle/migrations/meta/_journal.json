@@ -71,6 +71,27 @@
       "when": 1796240946540,
       "tag": "0009_validate_admin_active_workspace",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796242017511,
+      "tag": "0010_protect_provider_identity_and_refresh_lease",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796242276251,
+      "tag": "0011_atomic_membership_audit_and_active_invitations",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796242700187,
+      "tag": "0012_scope_role_helpers_and_batch_admin_reads",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Line, LineChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -13,19 +13,19 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
   const [selected, setSelected] = useState<{ title: string; deals: Deal[] } | null>(null);
   const [minimum, setMinimum] = useState(4);
   const [metric, setMetric] = useState<"leads" | "won" | "wonValue" | "conversion">("leads");
-  const now = new Date(fetchedAt);
-  const rows = cohorts(deals, now, grouping, filters);
-  const months = monthlySeries(deals, filters.from, filters.to, filters);
-  const complete = months.filter((r) => {
+  const now = useMemo(() => new Date(fetchedAt), [fetchedAt]);
+  const rows = useMemo(() => cohorts(deals, now, grouping, filters), [deals, now, grouping, filters]);
+  const months = useMemo(() => monthlySeries(deals, filters.from, filters.to, filters), [deals, filters]);
+  const complete = useMemo(() => months.filter((r) => {
     const start = `${r.month}-01`;
     const end = new Date(`${start}T00:00:00Z`); end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(0);
     const last = end.toISOString().slice(0, 10);
     return start >= (filters.from ?? "") && last <= (filters.to ?? "") && last < now.toISOString().slice(0, 10);
-  });
+  }), [months, filters.from, filters.to, now]);
   const points = complete.flatMap((r, x) => { const y = r[metric]; return y === null ? [] : [{ x, y }]; });
   const fit = regression(points, minimum);
   const chart = complete.map((r, x) => ({ ...r, observed: r[metric], estimated: fit ? fit.intercept + fit.slope * x : null }));
-  const averages = conversionAverages(groupBy(deals, (d) => d.ownerName, filters));
+  const averages = useMemo(() => conversionAverages(groupBy(deals, (d) => d.ownerName, filters)), [deals, filters]);
   const format = metric === "wonValue" ? brl : metric === "conversion" ? pct : num;
   return <div className="space-y-6">
     <div className="grid gap-3 sm:grid-cols-2">

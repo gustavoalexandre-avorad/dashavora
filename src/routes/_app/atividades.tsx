@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { getActivities, type Activity } from "@/lib/activities.functions";
 import { activitySummary } from "@/lib/activity-metrics";
 import { DataGate } from "@/components/app/DataGate";
@@ -36,22 +37,34 @@ function Page() {
   );
 }
 function Activities() {
+  const { user } = useAuth();
   const ds = useDataset(),
     read = useServerFn(getActivities);
   const conn = ds.conn?.id;
   const [page, setPage] = useState(0),
     [search, setSearch] = useState("");
   const q = useQuery({
-    queryKey: ["activities", conn],
+    queryKey: ["activities", conn, user?.id],
     enabled: !!conn,
     staleTime: 120000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!conn) throw new Error("Conexão não selecionada");
-      const r = await read({ data: { connectionId: conn } });
-      if (!r.ok) throw new Error(`Leitura falhou [${r.status}]`);
-      return r.json() as Promise<{ activities: Activity[]; fetchedAt: string }>;
+      const response = await read({ data: { connectionId: conn } });
+      signal.throwIfAborted();
+      if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
+      return await response.json() as { activities: Activity[]; fetchedAt: string };
     },
   });
+  const all = useMemo(() => {
+    const ids = new Set(ds.deals.map((d) => d.id));
+    return (q.data?.activities ?? []).filter((a) => a.dealId !== null && ids.has(a.dealId));
+  }, [ds.deals, q.data?.activities]);
+  const items = useMemo(() => all.filter((a) => (!ds.filters.ownerId || a.ownerId === ds.filters.ownerId) && a.subject.toLowerCase().includes(search.toLowerCase())), [all, ds.filters.ownerId, search]);
+  const m = useMemo(() => activitySummary(all, q.data?.fetchedAt ?? ""), [all, q.data?.fetchedAt]);
+  const noNext = useMemo(() => {
+    const next = new Set(all.filter((a) => !a.done && a.due && a.due >= (q.data?.fetchedAt.slice(0, 10) ?? "")).map((a) => a.dealId));
+    return ds.deals.filter((d) => d.status === "open" && !next.has(d.id));
+  }, [all, ds.deals, q.data?.fetchedAt]);
   if (q.isLoading)
     return <p className="text-sm text-muted-foreground">Carregando atividades registradas…</p>;
   if (q.error)
@@ -66,20 +79,6 @@ function Activities() {
       </div>
     );
   if (!q.data) return null;
-  const ids = new Set(ds.deals.map((d) => d.id));
-  const all = q.data.activities.filter((a) => a.dealId !== null && ids.has(a.dealId));
-  const items = all.filter(
-    (a) =>
-      (!ds.filters.ownerId || a.ownerId === ds.filters.ownerId) &&
-      a.subject.toLowerCase().includes(search.toLowerCase()),
-  );
-  const m = activitySummary(all, q.data.fetchedAt);
-  const next = new Set(
-    all
-      .filter((a) => !a.done && a.due && a.due >= q.data.fetchedAt.slice(0, 10))
-      .map((a) => a.dealId),
-  );
-  const noNext = ds.deals.filter((d) => d.status === "open" && !next.has(d.id));
   return (
     <div className="space-y-5">
       <p className="text-xs text-muted-foreground">

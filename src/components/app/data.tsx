@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, useCallback, type ReactNode } from "react";
+import { useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getPipedriveData, getWorkspace, type PipedriveData } from "@/lib/pipedrive.functions";
@@ -20,18 +21,19 @@ export function useWorkspace() {
   return useQuery({ queryKey: ["workspace", user?.id], queryFn: () => fn(), enabled: !!user, staleTime: 60_000, refetchInterval: 60_000 });
 }
 
-export function usePipedrive(connectionId: string | undefined) {
+export function usePipedrive(connectionId: string | undefined, enabled = true) {
   const { user } = useAuth();
   const fn = useServerFn(getPipedriveData);
   return useQuery({
     queryKey: ["pipedrive", connectionId, user?.id],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!connectionId) throw new Error("Conexão não selecionada");
       const response = await fn({ data: { connectionId } });
+      signal.throwIfAborted();
       if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
       return await response.json() as PipedriveData;
     },
-    enabled: !!connectionId && !!user,
+    enabled: enabled && !!connectionId && !!user,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
     retry: 1,
@@ -50,8 +52,9 @@ export function FiltersProvider({ children }: { children: ReactNode }) {
   const scope = `${ws.data?.activeOrgId ?? ""}:${conn?.id ?? ""}`;
   const [state, setState] = useState({ scope, filters: defaultFilters() });
   const filters = useMemo(() => scopedFilters(state, scope, conn?.primary_pipeline_id), [state, scope, conn?.primary_pipeline_id]);
-  const setFilters = (next: Filters) => setState({ scope, filters: next });
-  return <Ctx.Provider value={{ filters, setFilters }}><DatasetProvider key={scope}>{children}</DatasetProvider></Ctx.Provider>;
+  const setFilters = useCallback((next: Filters) => setState({ scope, filters: next }), [scope]);
+  const value = useMemo(() => ({ filters, setFilters }), [filters, setFilters]);
+  return <Ctx.Provider value={value}><DatasetProvider key={scope}>{children}</DatasetProvider></Ctx.Provider>;
 }
 function DatasetProvider({ children }: { children: ReactNode }) {
   const dataset = useSharedDataset();
@@ -69,7 +72,8 @@ function useSharedDataset() {
   const [manualRefreshing, setManualRefreshing] = useState(false);
   const ws = useWorkspace();
   const conn = ws.data?.activeConnection ?? null;
-  const pd = usePipedrive(conn?.id);
+  const { pathname } = useLocation();
+  const pd = usePipedrive(conn?.id, !pathname.startsWith("/admin") && pathname !== "/configuracoes" && pathname !== "/conexoes");
   const { filters } = useFilters();
   const qc = useQueryClient();
   const effective = useMemo<Filters>(
@@ -81,6 +85,17 @@ function useSharedDataset() {
     if (!pd.data || !effective.from || !effective.to) return [];
     return applyFilters(pd.data.deals, { ...effective, ...previousPeriod(effective.from, effective.to) });
   }, [pd.data, effective]);
+  const refresh = useCallback(async () => {
+    if (!conn) return;
+    setManualRefreshing(true);
+    try {
+      const response = await read({ data: { connectionId: conn.id, force: true } });
+      if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
+      const data = await response.json() as PipedriveData;
+      qc.setQueryData(["pipedrive", conn.id, user?.id], data);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível atualizar. Dados anteriores preservados."); }
+    finally { setManualRefreshing(false); }
+  }, [conn?.id, read, qc, user?.id]);
   return {
     ws,
     conn,
@@ -90,17 +105,7 @@ function useSharedDataset() {
     deals,
     prevDeals,
     filters: effective,
-    refresh: async () => {
-      if (!conn) return;
-      setManualRefreshing(true);
-      try {
-        const response = await read({ data: { connectionId: conn.id, force: true } });
-        if (!response.ok) throw new Error(`Atualização falhou [${response.status}]`);
-        const data = await response.json() as PipedriveData;
-        qc.setQueryData(["pipedrive", conn.id, user?.id], data);
-      } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível atualizar. Dados anteriores preservados."); }
-      finally { setManualRefreshing(false); }
-    },
+    refresh,
   };
 }
 export function useDataset() {

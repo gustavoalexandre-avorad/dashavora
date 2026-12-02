@@ -28,7 +28,9 @@ export const METRIC_DEFINITIONS: MetricDefinition[] = [
 ];
 
 export function uniqueDeals(deals: Deal[]): Deal[] {
-  return [...new Map(deals.filter((d) => d.status !== "deleted").map((d) => [d.id, d])).values()];
+  const unique = new Map<number, Deal>();
+  for (const deal of deals) if (deal.status !== "deleted") unique.set(deal.id, deal);
+  return [...unique.values()];
 }
 
 export function salesDays(deal: Deal): number | null {
@@ -46,25 +48,34 @@ export function matchesWonPeriod(deal: Deal, filters: Pick<Filters, "wonFrom" | 
   return (!filters.wonFrom || day >= filters.wonFrom) && (!filters.wonTo || day <= filters.wonTo);
 }
 
-export function semanticMetrics(input: Deal[], filters: Pick<Filters, "wonFrom" | "wonTo"> = {}): Record<MetricId, number | null> {
+export function semanticMetrics(input: Deal[], filters: Pick<Filters, "wonFrom" | "wonTo"> = {}, requested?: readonly MetricId[]): Record<MetricId, number | null> {
   const deals = uniqueDeals(input);
-  const won = deals.filter((d) => matchesWonPeriod(d, filters));
-  const lost = deals.filter((d) => d.status === "lost");
-  const open = deals.filter((d) => d.status === "open");
-  const sum = (items: Deal[]) => items.reduce((s, d) => s + d.value, 0);
+  let won = 0, lost = 0, open = 0, wonValue = 0, lostValue = 0, openValue = 0, activities = 0, durationTotal = 0;
+  const duration: number[] = [];
+  const needDuration = !requested || requested.includes("meanSalesDays") || requested.includes("medianSalesDays");
+  const needMedian = !requested || requested.includes("medianSalesDays");
+  for (const deal of deals) {
+    activities += deal.activitiesCount;
+    if (deal.status === "lost") { lost++; lostValue += deal.value; }
+    if (deal.status === "open") { open++; openValue += deal.value; }
+    if (!matchesWonPeriod(deal, filters)) continue;
+    won++; wonValue += deal.value;
+    if (needDuration) {
+      const days = salesDays(deal);
+      if (days !== null) { duration.push(days); durationTotal += days; }
+    }
+  }
   const divide = (a: number, b: number) => b > 0 ? a / b : null;
-  const duration = won.flatMap((d) => { const days = salesDays(d); return days === null ? [] : [days]; }).sort((a, b) => a - b);
+  if (needMedian) duration.sort((a, b) => a - b);
   const midpoint = Math.floor(duration.length / 2);
   const right = duration[midpoint];
   const left = duration[midpoint - 1];
-  const median = right === undefined ? null : duration.length % 2 ? right : left === undefined ? null : (left + right) / 2;
-  const activities = deals.reduce((s, d) => s + d.activitiesCount, 0);
+  const median = !needMedian || right === undefined ? null : duration.length % 2 ? right : left === undefined ? null : (left + right) / 2;
   return {
-    total: deals.length, won: won.length, lost: lost.length, open: open.length,
-    wonValue: sum(won), openValue: sum(open), lostValue: sum(lost),
-    avgTicket: divide(sum(won), won.length), conversion: divide(won.length, deals.length),
-    closeRate: divide(won.length, won.length + lost.length), lossRate: divide(lost.length, deals.length),
+    total: deals.length, won, lost, open, wonValue, openValue, lostValue,
+    avgTicket: divide(wonValue, won), conversion: divide(won, deals.length),
+    closeRate: divide(won, won + lost), lossRate: divide(lost, deals.length),
     activities, activitiesPerDeal: divide(activities, deals.length),
-    meanSalesDays: divide(duration.reduce((s, d) => s + d, 0), duration.length), medianSalesDays: median,
+    meanSalesDays: divide(durationTotal, duration.length), medianSalesDays: median,
   };
 }

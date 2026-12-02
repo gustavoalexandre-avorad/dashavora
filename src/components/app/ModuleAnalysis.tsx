@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ReportExplorer } from "./ReportExplorer";
 import { Button } from "@/components/ui/button";
 import type { ReportConfig } from "@/lib/report-engine";
+import { DeferredSection } from "./DeferredSection";
 export function ModuleAnalysis({
   presets,
 }: {
@@ -25,7 +26,7 @@ export function ModuleAnalysis({
           </Button>
         ))}
       </div>
-      <ReportExplorer key={selected.label} preset={selected.config} />
+      <DeferredSection><ReportExplorer key={selected.label} preset={selected.config} /></DeferredSection>
     </section>
   );
 }

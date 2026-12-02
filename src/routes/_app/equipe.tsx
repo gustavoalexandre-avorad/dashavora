@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
-import { brl, groupBy, num, pct } from "@/lib/metrics";
+import { brl, groupBy, groupBuckets, num, pct } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/equipe")({
   head: () => ({ meta: [{ title: "Equipe e Produtividade — Dash Ávora" }, { name: "description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:title", content: "Equipe e Produtividade — Dash Ávora" }, { property: "og:description", content: "Atividades, distribuição de leads e produtividade por responsável." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -15,8 +15,9 @@ function Page() {
       <PageHeader title="Equipe e Produtividade" description="Distribuição de leads e atividades concluídas por responsável." />
       <DataGate>
         {({ deals, filters }) => {
+          const buckets = groupBuckets(deals, (d) => d.ownerName);
           const rows = groupBy(deals, (d) => d.ownerName, filters).map((r) => {
-            const sub = deals.filter((d) => d.ownerName === r.key);
+            const sub = buckets.get(r.key) ?? [];
             const acts = sub.reduce((s, d) => s + d.activitiesCount, 0);
             return { ...r, acts, actsPerDeal: sub.length ? acts / sub.length : 0 };
           });

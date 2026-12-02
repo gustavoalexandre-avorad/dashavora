@@ -18,8 +18,8 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
         const { data: st } = await supabaseAdmin.from("oauth_states").delete().eq("state", state).select().maybeSingle();
         if (st?.return_origin && /^https:\/\/[a-z0-9.-]+\.lovable\.app$|^http:\/\/localhost(:\d+)?$/.test(st.return_origin)) returnOrigin = st.return_origin;
         if (!st || Date.now() - new Date(st.created_at).getTime() > 15 * 60 * 1000) return back("erro=estado_expirado");
-        const { data: membership } = await supabaseAdmin.from("organization_members").select("role").eq("organization_id", st.organization_id).eq("user_id", st.user_id).maybeSingle();
-        if (membership?.role !== "owner" && membership?.role !== "manager") return back("erro=estado_expirado");
+        const { data: role, error: roleError } = await supabaseAdmin.rpc("org_role_of", { _org: st.organization_id, _user: st.user_id });
+        if (roleError || (role !== "owner" && role !== "manager")) return back("erro=estado_expirado");
 
         try {
           const t = await exchangeCode(code, redirectUriFor(url.origin));
@@ -41,7 +41,8 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
             .single();
           if (error) throw error;
           await saveTokens(conn.id, t);
-          await supabaseAdmin.from("user_preferences").upsert({ user_id: st.user_id, active_connection_id: conn.id, active_organization_id: st.organization_id });
+          const { error: preferenceError } = await supabaseAdmin.from("user_preferences").upsert({ user_id: st.user_id, active_connection_id: conn.id, active_organization_id: st.organization_id });
+          if (preferenceError) throw preferenceError;
           return back(`conectado=${conn.id}`);
         } catch (e) {
           console.error("Pipedrive callback failed", e);

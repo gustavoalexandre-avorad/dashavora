@@ -4,6 +4,9 @@ import { SavedDashboard } from "@/components/app/SavedDashboard";
 import { DataGate } from "@/components/app/DataGate";
 import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib/metrics";
+import { useMemo } from "react";
+import { useDataset } from "@/components/app/data";
+import { DeferredSection } from "@/components/app/DeferredSection";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -14,19 +17,24 @@ function Dashboard() {
   return (
     <>
       <PageHeader title="Visão Geral" description="Negócios criados no período e seu estado atual, comparados à safra anterior." />
-      <DataGate>
-        {({ data, deals, prevDeals, conn, filters }) => {
-          const k = computeKpis(deals, filters);
-          const p = computeKpis(prevDeals, filters);
+      <DataGate>{() => <DashboardContent />}</DataGate>
+    </>
+  );
+}
+function DashboardContent() {
+  const { data, deals, prevDeals, conn, filters } = useDataset();
+  const k = useMemo(() => computeKpis(deals, filters), [deals, filters]);
+  const p = useMemo(() => computeKpis(prevDeals, filters), [prevDeals, filters]);
+  const fn = useMemo(() => data && filters.pipelineId ? funnel(deals, data.stages, filters.pipelineId) : [], [deals, data?.stages, filters.pipelineId]);
+  const months = useMemo(() => byMonth(deals, filters), [deals, filters]);
+  const max = Math.max(1, ...fn.map((stage) => stage.reached));
+  if (!data) return null;
           const sch = conn?.scheduled_stage_id;
           const att = conn?.attended_stage_id;
           const schC = sch ? reachedStage(deals, data.stages, sch) : null;
           const schP = sch ? reachedStage(prevDeals, data.stages, sch) : 0;
           const attC = att ? reachedStage(deals, data.stages, att) : null;
           const attP = att ? reachedStage(prevDeals, data.stages, att) : 0;
-          const pipelineId = filters.pipelineId;
-          const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
-          const months = byMonth(deals, filters);
           return (
             <>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -39,7 +47,7 @@ function Dashboard() {
                 <KpiCard label="Conversão geral" value={pct(k.conversion)} current={k.conversion} previous={p.conversion} to="/comercial" />
                 <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
               </div>
-              <div className="grid gap-4 lg:grid-cols-5">
+              <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
                 <Panel title="Evolução mensal" className="lg:col-span-3">
                   <ResponsiveContainer width="100%" height={260}>
                     <AreaChart data={months}>
@@ -56,7 +64,6 @@ function Dashboard() {
                   <div className="space-y-2.5">
                     {fn.length === 0 && <p className="text-sm text-muted-foreground">Selecione um pipeline.</p>}
                     {fn.map((r) => {
-                      const max = Math.max(1, ...fn.map((stage) => stage.reached));
                       return (
                         <div key={r.stageId}>
                           <div className="flex justify-between text-xs"><span>{r.name}</span><span className="tabular text-muted-foreground">{num(r.reached)}{r.conversionFromPrev !== null && ` · ${pct(r.conversionFromPrev)}`}</span></div>
@@ -66,12 +73,8 @@ function Dashboard() {
                     })}
                   </div>
                 </Panel>
-              </div>
-              <SavedDashboard />
+              </div></DeferredSection>
+              <DeferredSection><SavedDashboard /></DeferredSection>
             </>
           );
-        }}
-      </DataGate>
-    </>
-  );
 }

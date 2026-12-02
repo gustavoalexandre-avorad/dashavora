@@ -18,6 +18,8 @@ export const Route = createFileRoute("/login")({
       { property: "og:description", content: "Acesse sua plataforma de inteligência comercial." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
+      { property: "og:image", content: brandBackground.url },
+      { name: "twitter:image", content: brandBackground.url },
     ],
   }),
   component: LoginPage,

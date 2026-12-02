@@ -30,7 +30,7 @@ function Page() {
         </dl>
       </Panel>
       <Panel title="Clínica ativa">
-        <Select value={ws.data?.activeOrgId ?? ""} onValueChange={async (v) => { await activate({ data: { organizationId: v, connectionId: null } }); qc.invalidateQueries(); }}>
+        <Select value={ws.data?.activeOrgId ?? ""} onValueChange={async (v) => { await activate({ data: { organizationId: v, connectionId: null } }); qc.invalidateQueries({ queryKey: ["workspace"] }); }}>
           <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
           <SelectContent>{ws.data?.orgs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}{o.role ? ` · ${ROLE[o.role]}` : ""}</SelectItem>)}</SelectContent>
         </Select>

@@ -1,6 +1,6 @@
 # Auditoria inicial de performance e segurança — Dash Ávora
 
-Data: 02/12/2026. **Estado: diagnóstico e baseline concluídos; correções ainda não executadas.**
+Data: 02/12/2026. **Estado: diagnóstico concluído e primeiro lote de correções aplicado; limitações e pendências ao final.**
 
 ## 1. Escopo e método
 
@@ -235,3 +235,49 @@ Execução Bun local, não renderização no navegador. Não representa campos m
 6. **Entrega:** relatório antes/depois com amostras e ambientes explícitos. Publicação separada de salvar código; carga real e novas métricas de visitantes dependem das condições externas descritas.
 
 Não mudar design, fórmulas, histórico, tecnologias ou frescor silenciosamente. Não publicar indicadores sobre uma base parcial. Não adicionar serviço pago, réplica CRM, materialized views de negócios nem índices indiscriminados.
+
+## 8. Correções aplicadas e comparação do primeiro lote
+
+- Permissões de coluna impedem alterações diretas de domínio, webhook e limite de assentos; mapeamento continua autorizado. Conferência real: domínio/webhook/limite não editáveis pelo papel autenticado, mapeamento editável.
+- Destinos Pipedrive validados antes do envio de credenciais, redirects recusados e tentativas limitadas pelo prazo da leitura.
+- Renovação OAuth com deduplicação local e lease no banco; atualização de identidade antes de publicar token novo. Rotação real não foi forçada para testar.
+- Assentos protegidos por lock do cliente; alterações de membros e auditoria juntas. Convites revalidam remetente/cliente ativos e destinatário confirmado.
+- Helpers de perfil/vínculo consultam somente a própria identidade ou chamadas do servidor; nenhum acesso anônimo concedido.
+- Caches limpos em mudança de identidade, chaves de atividades/administração/membros com usuário, invalidação em voo não repopula cache servidor.
+- Administração não inicia download comercial; clientes/membros paginados e membros com contas lidos em lote no banco. Consulta N+1 de Auth substituída.
+- Relatórios salvos reutilizados por 60 s e invalidados nas mutações; zero chamadas de servidor nas dez navegações medidas após correções.
+- Matrizes têm índice de células e páginas de 25 linhas/12 colunas, exportação integral no clique. CSV real validado; matriz e administração verificadas com conta conectada.
+- Cálculos em uma passagem, métricas de duração seletivas, modelos memoizados e montagem progressiva dos gráficos secundários.
+- Campos personalizados nulos omitidos sem perder dados presentes nem a semântica missing-as-null. O dataset continuou completo, com 28.429 negócios na leitura posterior.
+- Recuperação de contas existentes por gestores foi bloqueada; associação de conta já existente fica restrita ao administrador da plataforma. Links de primeiro acesso continuam copiáveis para novas contas. Não foi configurado domínio de e-mail.
+
+### Medições posteriores — mesmo navegador/fluxo, ambiente de desenvolvimento
+
+| Medida | Antes | Depois |
+|---|---:|---:|
+| Corpo do dataset | 48.803.957 bytes | 15.882.349 bytes (**67,5% menor**) |
+| Abertura até indicadores | 20.099 ms | 19.903 ms |
+| Solicitação do dataset | 16.752 ms | 15.680 ms |
+| Chamadas de servidor em 10 navegações | 9 | 0 |
+| Chamadas de servidor na sessão inteira | 13 | 4 |
+| Requisições totais | 38 | 28 |
+| Tarefas longas / maior | 18 / 529 ms | 25 / 603 ms |
+| Erros de execução na sessão medida | 0 | 0 |
+| Testes aprovados | 52 | 62 |
+
+**Não houve melhora comprovada na latência de navegação nem nas tarefas longas.** No teste posterior, Dashboard com cache teve mediana 567 ms/p75 empírico 624 ms e Marketing mediana 845 ms/p75 1.082 ms. Houve execução simultânea de testes no mesmo sandbox e mudanças do CRM; as comparações de tempo/CPU não são isoladas. Não anunciar navegação mais rápida com esses números. A redução de bytes e de chamadas é concreta; primeira leitura continua dominada pela API externa.
+
+Benchmark posterior: em 28.426 registros, p75 de todas as métricas 13,69 ms (antes 18,63 ms) e matriz 27,67 ms (antes 32,90 ms); em 100.000 registros, p75 piorou para 48,22 ms/153,52 ms. Sem ambiente isolado, não extrapolar melhoria geral ou capacidade.
+
+### Alternativa de transporte rejeitada
+
+Foi testado um DTO string JSON, mas o conjunto de 48,8 MB excedeu o limite de saída da função de servidor. A alteração foi revertida para o transporte Response comprovado. A instrumentação mostrou que o JSON lógico também tinha 48,8 MB: **não era uma amplificação do protocolo**. A compactação foi aplicada aos campos nulos, com redução medida para 15,88 MB. Nenhum corpo bruto de CRM foi salvo no relatório.
+
+### Verificações e pendências honestas
+
+- Verificados: painel real, administração sem dataset, lista de membros, matriz e CSV, troca de cliente em 550×543, logout para `/login`. Não houve indicadores antigos na tela de login.
+- A leitura completa de atividades não concluiu em 120 s durante a validação; logs mostraram páginas respondendo. Não declarar este fluxo validado nem fabricar resultado. Ainda requer investigar volume e orçamento total/retries do conjunto.
+- Testes de concorrência de banco, recuperação/banimento real, bloqueio no meio do OAuth, rotação de tokens, nova assinatura de webhook e aceitação real de convites não foram executados. Não alterar contas ou conexão reais para simular.
+- A análise profunda examinou a versão anterior às correções e encontrou sete achados: domínios/limites, exposição de helpers de papel/vínculo, convites com remetente desativado e recuperação por gestores. As correções foram aplicadas, mas não há nova análise profunda da versão atual nem comprovação completa de todas as ações de Auth.
+- Não foram adicionados índices sem necessidade medida, serviços pagos, réplicas CRM ou carga agressiva. Bundle de produção, memória, commits React, métricas pós-publicação e capacidade de 1.000 clientes continuam não medidos.
+- A entrega é um **primeiro lote**, não conclusão integral do plano de escalabilidade. Publicar e medir novos visitantes é uma etapa separada.

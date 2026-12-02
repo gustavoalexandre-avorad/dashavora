@@ -30,6 +30,11 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Architecture
+- Provider identity fields are server-owned and all credentialed Pipedrive requests validate HTTPS destinations with redirect rejection; refresh uses a database lease. Why: prevent credential exfiltration and cross-isolate refresh races.
+- Member writes and seat checks use locked database operations with durable audit rows; account operations reconcile outside that transaction. Why: Auth and database changes cannot share one transaction.
+- Account-bound browser caches clear on identity change; commercial datasets are disabled in administrative views. Why: prevent stale cross-account data and unnecessary CRM reads.
+- Full datasets omit only null custom fields, retaining missing-as-null semantics and the verified Response transport. Why: compact payloads without truncating deals or exceeding RPC string output limits.
+- Matrices index cells and page rows/columns; exports retain the complete aggregation. Why: bound rendering without changing unique totals.
 - Platform admins select active client dashboards through user preferences and additive SELECT-only RLS policies; keep client roles nullable without artificial memberships. Why: grant cross-client panel reading without expanding management rights or exposing others' private reports.
 - Pipedrive is the source of truth: deals/stages/users/fields are read live via `src/lib/pipedrive.functions.ts`, never replicated into the database. Why: spec forbids a second CRM.
 - Pipedrive OAuth tokens live only in `pipedrive_tokens` (no client grants), AES-GCM encrypted with TOKEN_ENCRYPTION_KEY. Why: tokens must never reach the browser.

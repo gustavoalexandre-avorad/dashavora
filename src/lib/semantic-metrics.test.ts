@@ -4,6 +4,18 @@ import { applyFilters, byMonth, computeKpis, groupBy, type Deal } from "./metric
 
 const base: Deal = { id: 1, title: "Teste", value: 100, status: "won", stageId: 1, pipelineId: 1, ownerId: 1, ownerName: "Ana", addTime: "2026-01-01 00:00:00", wonTime: "2026-01-08 00:00:00", activitiesCount: 2, orgName: null, personName: null, lostReason: null, custom: {} };
 describe("semantic metrics", () => {
+  it("selective metrics preserve date-scoped acquisition ratios and revenues", () => {
+    const input = [base, base, { ...base, id: 2, status: "open" as const }];
+    const filters = { wonFrom: "2026-01-01", wonTo: "2026-01-31" };
+    const full = semanticMetrics(input, filters);
+    const selected = semanticMetrics(input, filters, ["total", "won", "conversion", "wonValue"]);
+    expect(selected.total).toBe(2);
+    expect(selected.won).toBe(1);
+    expect(selected.conversion).toBe(0.5);
+    expect(selected.wonValue).toBe(100);
+    for (const key of ["total", "won", "conversion", "wonValue"] as const) expect(selected[key]).toBe(full[key]);
+    expect(semanticMetrics(input, filters, ["meanSalesDays"]).meanSalesDays).toBe(7);
+  });
   it("uses the same intact lead base and date-scoped wins across KPI, source and monthly views", () => {
     const input: Deal[] = [
       { ...base, wonTime: "2026-11-10 00:00:00", custom: { source: "Facebook" } },

@@ -27,8 +27,9 @@ type Role = "owner" | "manager" | "operator";
 function ClientPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
+  const [memberPage, setMemberPage] = useState(0);
   const get = useServerFn(adminGetClient), save = useServerFn(adminSaveClient), setStatus = useServerFn(adminSetClientStatus), del = useServerFn(adminDeleteClient), add = useServerFn(adminAddUser), upd = useServerFn(adminUpdateUser);
-  const q = useQuery({ queryKey: ["admin", "client", id], queryFn: () => get({ data: { id } }) });
+  const q = useQuery({ queryKey: ["admin", "client", id, user?.id, memberPage], queryFn: () => get({ data: { id, page: memberPage } }), enabled: !!user });
   const qc = useQueryClient(), navigate = useNavigate();
   const activate = useServerFn(setActive);
   const [busy, setBusy] = useState(false), [url, setUrl] = useState("");
@@ -67,6 +68,7 @@ function ClientPage() {
               <Button size="icon" variant="ghost" disabled={busy} aria-label={`Remover ${m.email}`} onClick={() => { if (confirm("Remover este usuário do cliente?")) run(() => upd({ data: { organizationId: id, userId: m.user_id, action: "remove" } }), "Usuário removido"); }}><UserMinus className="h-4 w-4" /></Button>
             </div> },
           ]} />
+          <div className="mt-3 flex gap-2"><Button variant="outline" disabled={!memberPage || q.isFetching} onClick={() => setMemberPage(memberPage - 1)}>Anterior</Button><Button variant="outline" disabled={!q.data.hasMore || q.isFetching} onClick={() => setMemberPage(memberPage + 1)}>Próxima</Button></div>
           <form className="mt-6 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await add({ data: { organizationId: id, email, fullName: name, role } }); setUrl(r.url); setEmail(""); setName(""); setRole("operator"); }, "Usuário criado"); }}>
             <Input aria-label="Nome do usuário" placeholder="Nome" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1" />
             <Input aria-label="E-mail do usuário" placeholder="E-mail" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-48 flex-1" />

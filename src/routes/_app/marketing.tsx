@@ -5,7 +5,7 @@ import { DataGate } from "@/components/app/DataGate";
 import { EmptyState, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { brl, customValueToKeys, groupBy, num, pct, reachedStage } from "@/lib/metrics";
+import { brl, customValueToKeys, groupBy, groupBuckets, num, pct, reachedStage } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/marketing")({
   head: () => ({ meta: [{ title: "Marketing e Aquisição — Dash Ávora" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Dash Ávora" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -33,8 +33,9 @@ function Page() {
             </>
           );
         }
+        const buckets = groupBuckets(deals, (d) => customValueToKeys(d.custom[field.key] ?? null));
         const rows = groupBy(deals, (d) => customValueToKeys(d.custom[field.key] ?? null), filters).map((r) => {
-          const sub = deals.filter((d) => (customValueToKeys(d.custom[field.key] ?? null) ?? ["(sem valor)"]).includes(r.key));
+          const sub = buckets.get(r.key) ?? [];
           return {
             ...r,
             scheduled: conn?.scheduled_stage_id ? reachedStage(sub, data.stages, conn.scheduled_stage_id) : null,

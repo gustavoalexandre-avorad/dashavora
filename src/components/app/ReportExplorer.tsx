@@ -64,9 +64,10 @@ export function DealDetails({
   const ds = useDataset();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
-  const filtered = deals.filter((d) =>
-    `${d.title} ${d.ownerName}`.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = useMemo(() => {
+    const term = search.toLowerCase();
+    return deals.filter((d) => `${d.title} ${d.ownerName}`.toLowerCase().includes(term));
+  }, [deals, search]);
   return (
     <Dialog
       open
@@ -157,6 +158,7 @@ export function ReportExplorer({
   const [search, setSearch] = useState("");
   const [ascending, setAscending] = useState(false);
   const [page, setPage] = useState(0);
+  const [columnPage, setColumnPage] = useState(0);
   const list = useServerFn(listReports),
     save = useServerFn(saveReport),
     remove = useServerFn(deleteReport),
@@ -169,39 +171,44 @@ export function ReportExplorer({
       if (!org || !connection) throw new Error("Selecione uma clínica");
       return list({ data: { organizationId: org, connectionId: connection } });
     },
-    enabled: !!org && !!connection,
+    enabled: editable && !!org && !!connection,
+    staleTime: 60_000,
   });
   const dims = useMemo(() => (ds.data ? dimensions(ds.data) : []), [ds.data]);
   const row = dims.find((d) => d.id === config.dimension) ?? dims[0];
   const column = dims.find((d) => d.id === config.column);
   const metric = METRIC_DEFINITIONS.find((m) => m.id === config.metric);
   const rows = useMemo(
-    () => (row ? aggregateReport(ds.deals, row, column, filters) : []),
-    [ds.deals, row, column, filters],
+    () => (row ? aggregateReport(ds.deals, row, column, filters, [config.metric]) : []),
+    [ds.deals, row, column, filters, config.metric],
   );
   const prev = useMemo(
     () =>
       row
         ? new Map(
-            aggregateReport(ds.prevDeals, row, column, filters).map((r) => [r.key, r.values[config.metric]]),
+            aggregateReport(ds.prevDeals, row, column, filters, [config.metric]).map((r) => [r.key, r.values[config.metric]]),
           )
         : new Map<string, number | null>(),
     [ds.prevDeals, row, column, config.metric, filters],
   );
-  const total = useMemo(() => semanticMetrics(ds.deals, filters)[config.metric], [ds.deals, config.metric, filters]);
-  if (!row || !metric) return null;
-  const format = (value: number | null) => formatMetric(config.metric, value);
-  const display = rows
+  const total = useMemo(() => semanticMetrics(ds.deals, filters, [config.metric])[config.metric], [ds.deals, config.metric, filters]);
+  const display = useMemo(() => rows
     .filter((r) => `${r.label} ${r.columnLabel}`.toLowerCase().includes(search.toLowerCase()))
     .sort((a, b) =>
       config.view === "line" || config.view === "area"
         ? a.row.localeCompare(b.row)
         : (ascending ? 1 : -1) *
           ((a.values[config.metric] ?? -Infinity) - (b.values[config.metric] ?? -Infinity)),
-    );
+    ), [rows, search, ascending, config.view, config.metric]);
+  const cellIndex = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows]);
+  const cols = useMemo(() => [...new Map(rows.map((r) => [r.column, r.columnLabel])).entries()].sort(([a], [b]) => a.localeCompare(b)), [rows]);
+  const matrixRows = useMemo(() => [...new Map(rows.map((r) => [r.row, r.label])).entries()], [rows]);
+  if (!row || !metric) return null;
+  const format = (value: number | null) => formatMetric(config.metric, value);
   const change = (patch: Partial<ReportConfig>) => {
     setConfig({ ...config, ...patch });
     setPage(0);
+    setColumnPage(0);
   };
   const views = column
     ? [
@@ -234,7 +241,7 @@ export function ReportExplorer({
         : config.metric === "closeRate"
           ? items.filter((d) => matchesWonPeriod(d, filters) || d.status === "lost").length
           : items.length;
-  const exportRows: (string | number | null)[][] = [
+  const exportRows = (): (string | number | null)[][] => [
     [
       row.label,
       ...(column ? [column.label] : []),
@@ -291,10 +298,6 @@ export function ReportExplorer({
     }
   };
   const chart = display.map((r) => ({ name: r.label, value: r.values[config.metric] }));
-  const cols = [...new Map(rows.map((r) => [r.column, r.columnLabel])).entries()].sort(([a], [b]) =>
-    a.localeCompare(b),
-  );
-  const matrixRows = [...new Map(rows.map((r) => [r.row, r.label])).entries()];
   return (
     <div className="space-y-5">
       {editable && (
@@ -411,7 +414,7 @@ export function ReportExplorer({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportReport(exportRows, name, "csv").catch((e) => setError(String(e)))}
+            onClick={() => exportReport(exportRows(), name, "csv").catch((e) => setError(String(e)))}
           >
             <Download className="h-4 w-4" />
             CSV
@@ -419,7 +422,7 @@ export function ReportExplorer({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => exportReport(exportRows, name, "xlsx").catch((e) => setError(String(e)))}
+            onClick={() => exportReport(exportRows(), name, "xlsx").catch((e) => setError(String(e)))}
           >
             <Download className="h-4 w-4" />
             XLSX
@@ -499,7 +502,7 @@ export function ReportExplorer({
                 <th className="p-2 text-left">
                   {row.label} × {column?.label}
                 </th>
-                {cols.map(([key, label]) => (
+                {cols.slice(columnPage * 12, (columnPage + 1) * 12).map(([key, label]) => (
                   <th className="p-2 text-right" key={key}>
                     {label}
                   </th>
@@ -507,11 +510,11 @@ export function ReportExplorer({
               </tr>
             </thead>
             <tbody>
-              {matrixRows.map(([key, label]) => (
+              {matrixRows.slice(page * 25, (page + 1) * 25).map(([key, label]) => (
                 <tr className="border-t" key={key}>
                   <td className="p-2">{label}</td>
-                  {cols.map(([c]) => {
-                    const cell = rows.find((r) => r.row === key && r.column === c);
+                  {cols.slice(columnPage * 12, (columnPage + 1) * 12).map(([c]) => {
+                    const cell = cellIndex.get(JSON.stringify([key, c]));
                     return (
                       <td className="p-2 text-right" key={c}>
                         {cell ? (
@@ -538,6 +541,15 @@ export function ReportExplorer({
               ))}
             </tbody>
           </table>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>{matrixRows.length} linhas · {cols.length} colunas · Página {page + 1}</span>
+            <div className="flex gap-1">
+              <Button variant="outline" size="icon" aria-label="Linhas anteriores" disabled={!page} onClick={() => setPage(page - 1)}><ChevronLeft /></Button>
+              <Button variant="outline" size="icon" aria-label="Próximas linhas" disabled={(page + 1) * 25 >= matrixRows.length} onClick={() => setPage(page + 1)}><ChevronRight /></Button>
+              <Button variant="outline" size="icon" aria-label="Colunas anteriores" disabled={!columnPage} onClick={() => setColumnPage(columnPage - 1)}><ChevronLeft /></Button>
+              <Button variant="outline" size="icon" aria-label="Próximas colunas" disabled={(columnPage + 1) * 12 >= cols.length} onClick={() => setColumnPage(columnPage + 1)}><ChevronRight /></Button>
+            </div>
+          </div>
         </div>
       ) : (
         <>
@@ -653,6 +665,7 @@ export function ReportExplorer({
                       setPinned(r.on_dashboard);
                       if (parsed.data.filters) setFilters(parsed.data.filters);
                       setPage(0);
+                      setColumnPage(0);
                     }}
                   >
                     {r.name}

@@ -1,6 +1,8 @@
 # Evolução da plataforma
 - [x] Auditoria completa inicial de performance: código, banco, RLS, consultas, fluxos autenticados e baseline real documentados em docs/performance-audit.md; 52 testes aprovados. Nenhuma otimização aplicada antes do diagnóstico.
-- [ ] Otimização por etapas (segurança, rede/cache, cálculos/renderização, banco/administração e relatório antes/depois): aguarda revisão do diagnóstico e do plano.
+- [x] Primeiro lote de otimizações: campos do provedor protegidos, limites de assentos transacionais, helpers de perfil restritos, cache por identidade, administração paginada, matriz indexada/paginada, cálculos seletivos e payload sem campos nulos; comparação em docs/performance-audit.md.
+- [ ] Validação publicada e capacidade: dependem de publicação e novas amostras; leitura completa de atividades não concluiu no prazo observado, devendo ser investigada antes de declarar o plano integralmente finalizado.
+- [ ] Integração final de concorrência/recuperação e profiling: precisam de testes isolados de Auth/OAuth e instrumentação de memória/commits; não foram comprovados neste lote.
 - [ ] Capacidade com 10/50/100/500/1.000 clientes simultâneos: depende de ambiente isolado e autorização de carga; benchmarks locais de registros não comprovam concorrência.
 - [x] Administrador da plataforma visualiza todos os painéis com seleção de cliente e botão “Ver painéis”, sem criar vínculos artificiais; validado com dados reais da Integrar Poa e troca de cliente no celular. 11 testes passaram.
 - [x] Datas de criação preservam a base de leads; datas de ganho limitam somente vendas e suas métricas, incluindo numeradores de conversão, nos módulos, safras e relatórios salvos/exportados.

@@ -86,7 +86,7 @@ export function dimensions(data: PipedriveData): Dimension[] {
     })),
   ];
 }
-export function aggregateReport(deals: Deal[], row: Dimension, column?: Dimension, filters: Filters = {}) {
+export function aggregateReport(deals: Deal[], row: Dimension, column?: Dimension, filters: Filters = {}, requested?: readonly MetricId[]) {
   const groups = new Map<string, { row: string; column: string; deals: Deal[] }>();
   for (const d of uniqueDeals(deals))
     for (const r of new Set(row.keys(d)))
@@ -101,7 +101,7 @@ export function aggregateReport(deals: Deal[], row: Dimension, column?: Dimensio
     key: JSON.stringify([g.row, g.column]),
     label: row.labelFor(g.row),
     columnLabel: column?.labelFor(g.column) ?? "",
-    values: semanticMetrics(g.deals, filters),
+    values: semanticMetrics(g.deals, filters, requested),
   }));
 }
 export function formatMetric(metric: MetricId, value: number | null) {

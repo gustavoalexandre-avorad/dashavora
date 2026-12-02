@@ -64,13 +64,20 @@ export function conversionAverages(groups: { won: number; total: number }[]) {
 
 export function monthlySeries(deals: Deal[], from: string | undefined, to: string | undefined, filters: Filters = {}) {
   if (!from || !to || from > to) return [];
+  const buckets = new Map<string, { leads: number; won: number; wonValue: number }>();
+  for (const deal of deals) {
+    const month = deal.addTime.slice(0, 7);
+    const value = buckets.get(month) ?? { leads: 0, won: 0, wonValue: 0 };
+    value.leads++;
+    if (matchesWonPeriod(deal, filters)) { value.won++; value.wonValue += deal.value; }
+    buckets.set(month, value);
+  }
   const rows: { month: string; leads: number; won: number; wonValue: number; conversion: number | null }[] = [];
   const date = new Date(`${from.slice(0, 7)}-01T00:00:00Z`);
   for (let i = 0; i < 1200 && date.toISOString().slice(0, 10) <= to; i++, date.setUTCMonth(date.getUTCMonth() + 1)) {
     const month = date.toISOString().slice(0, 7);
-    const sub = deals.filter((d) => d.addTime.slice(0, 7) === month);
-    const won = sub.filter((d) => matchesWonPeriod(d, filters));
-    rows.push({ month, leads: sub.length, won: won.length, wonValue: won.reduce((s, d) => s + d.value, 0), conversion: sub.length ? won.length / sub.length : null });
+    const value = buckets.get(month) ?? { leads: 0, won: 0, wonValue: 0 };
+    rows.push({ month, ...value, conversion: value.leads ? value.won / value.leads : null });
   }
   return rows;
 }

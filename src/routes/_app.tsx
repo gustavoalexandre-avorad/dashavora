@@ -7,9 +7,6 @@ import { Logo } from "@/components/app/Logo";
 import { FiltersProvider, useDataset } from "@/components/app/data";
 import { FiltersBar } from "@/components/app/FiltersBar";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { amIPlatformAdmin } from "@/lib/admin.functions";
 import { ClientSwitcher } from "@/components/app/ClientSwitcher";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
@@ -49,8 +46,7 @@ function Shell() {
   const ds = useDataset();
   const org = ds.ws.data?.orgs.find((o) => o.id === ds.ws.data?.activeOrgId);
   const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin") && ds.data;
-  const adminFn = useServerFn(amIPlatformAdmin);
-  const isAdmin = useQuery({ queryKey: ["platform-admin", user?.id], queryFn: () => adminFn(), staleTime: 5 * 60_000 }).data?.admin ?? false;
+  const isAdmin = ds.ws.data?.platformAdmin ?? false;
   const nav2 = isAdmin ? [{ to: "/admin", label: "Administração", icon: ShieldCheck }, ...NAV2] : NAV2;
 
   const item = (n: { to: string; label: string; icon: typeof Users }) => (

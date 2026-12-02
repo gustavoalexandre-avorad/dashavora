@@ -7,6 +7,7 @@ import { applyFilters } from "@/lib/metrics";
 import { useAuth } from "@/hooks/useAuth";
 import { useDataset } from "./data";
 import { HBar } from "./ui";
+import { useMemo } from "react";
 export function SavedDashboard() {
   const ds = useDataset(),
     { user } = useAuth(),
@@ -20,10 +21,25 @@ export function SavedDashboard() {
       return list({ data: { organizationId: org, connectionId: connection } });
     },
     enabled: !!org && !!connection,
+    staleTime: 60_000,
   });
+  const models = useMemo(() => {
+    if (!ds.data) return [];
+    const data = ds.data;
+    const dims = dimensions(data);
+    return (query.data ?? []).filter((r) => r.on_dashboard).flatMap((r) => {
+      const parsed = reportSchema.safeParse(r.config);
+      if (!parsed.success) return [];
+      const c = parsed.data;
+      const row = dims.find((d) => d.id === c.dimension);
+      const col = dims.find((d) => d.id === c.column);
+      if (!row) return [];
+      const deals = applyFilters(data.deals, c.filters ?? ds.filters);
+      const groups = aggregateReport(deals, row, col, c.filters ?? ds.filters, [c.metric]).sort((a, b) => (b.values[c.metric] ?? 0) - (a.values[c.metric] ?? 0));
+      return [{ r, c, col, deals, groups }];
+    });
+  }, [ds.data, ds.filters, query.data]);
   if (!ds.data) return null;
-  const data = ds.data,
-    dims = dimensions(data);
   return (
     <section className="space-y-4">
       <div className="flex justify-between items-center">
@@ -34,19 +50,7 @@ export function SavedDashboard() {
       </div>
       {query.error && <p className="text-sm text-destructive">{query.error.message}</p>}
       <div className="grid gap-4 lg:grid-cols-2">
-        {query.data
-          ?.filter((r) => r.on_dashboard)
-          .map((r) => {
-            const parsed = reportSchema.safeParse(r.config);
-            if (!parsed.success) return null;
-            const c = parsed.data,
-              row = dims.find((d) => d.id === c.dimension),
-              col = dims.find((d) => d.id === c.column);
-            if (!row) return null;
-            const deals = applyFilters(data.deals, c.filters ?? ds.filters);
-            const groups = aggregateReport(deals, row, col, c.filters ?? ds.filters).sort(
-              (a, b) => (b.values[c.metric] ?? 0) - (a.values[c.metric] ?? 0),
-            );
+        {models.map(({ r, c, col, deals, groups }) => {
             return (
               <article className="rounded-lg border bg-card p-4" key={r.id}>
                 <h3 className="text-sm font-medium mb-3">{r.name}</h3>

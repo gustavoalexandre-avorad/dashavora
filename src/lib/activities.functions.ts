@@ -26,10 +26,14 @@ export const getActivities = createServerFn({ method: "GET" })
     const { activityCache } = await import("./activities.server");
     const conn = r.data;
     const result = await activityCache.get(`${conn.organization_id}:${conn.id}`, async () => {
+      const started = Date.now();
+      const { READ_BUDGET_MS } = await import("./provider-policy");
+      const deadline = started + READ_BUDGET_MS;
       const access = await getAccess(conn.id, conn.api_domain ?? "");
       const items: Activity[] = [];
       const seen = new Set<string>();
       let cursor: string | undefined;
+      let pages = 0;
       do {
         const response = await pdGet<{
           data: {
@@ -45,7 +49,8 @@ export const getActivities = createServerFn({ method: "GET" })
             is_deleted: boolean;
           }[];
           additional_data?: { next_cursor?: string | null };
-        }>(access, "/activities", { limit: 500, ...(cursor ? { cursor } : {}) }, "v2");
+        }>(access, "/activities", { limit: 500, ...(cursor ? { cursor } : {}) }, "v2", deadline);
+        pages++;
         for (const a of response.data ?? [])
           if (!a.is_deleted)
             items.push({
@@ -65,6 +70,7 @@ export const getActivities = createServerFn({ method: "GET" })
         seen.add(next);
         cursor = next;
       } while (cursor);
+      console.info("pipedrive_activities", { records: items.length, pages, durationMs: Date.now() - started });
       return {
         activities: [...new Map(items.map((a) => [a.id, a])).values()],
         fetchedAt: new Date().toISOString(),

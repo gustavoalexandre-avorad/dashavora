@@ -376,6 +376,8 @@ export type Database = {
           access_token_enc: string
           connection_id: string
           expires_at: string
+          refresh_lease_id: string | null
+          refresh_lease_until: string | null
           refresh_token_enc: string
           updated_at: string
         }
@@ -384,6 +386,8 @@ export type Database = {
           access_token_enc: string
           connection_id: string
           expires_at: string
+          refresh_lease_id?: string | null
+          refresh_lease_until?: string | null
           refresh_token_enc: string
           updated_at?: string
         }
@@ -391,6 +395,8 @@ export type Database = {
           access_token_enc?: string
           connection_id?: string
           expires_at?: string
+          refresh_lease_id?: string | null
+          refresh_lease_until?: string | null
           refresh_token_enc?: string
           updated_at?: string
         }
@@ -460,7 +466,16 @@ export type Database = {
         Args: { _hash: string }
         Returns: string
       }
+      acquire_pipedrive_refresh_lease: {
+        Args: { _connection: string; _lease: string }
+        Returns: boolean
+      }
       admin_delete_organization: { Args: { _org: string }; Returns: undefined }
+      client_members_with_accounts: {
+        Args: { _org: string; _page?: number }
+        Returns: Json
+      }
+      find_account_id_by_email: { Args: { _email: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -469,9 +484,29 @@ export type Database = {
         Returns: boolean
       }
       is_org_member: { Args: { _org: string; _user: string }; Returns: boolean }
+      mutate_client_member: {
+        Args: {
+          _action: string
+          _actor: string
+          _email?: string
+          _name?: string
+          _org: string
+          _role?: Database["public"]["Enums"]["org_role"]
+          _target: string
+        }
+        Returns: undefined
+      }
       org_role_of: {
         Args: { _org: string; _user: string }
         Returns: Database["public"]["Enums"]["org_role"]
+      }
+      platform_admin_overview: {
+        Args: { _page?: number; _search?: string }
+        Returns: Json
+      }
+      release_pipedrive_refresh_lease: {
+        Args: { _connection: string; _lease: string }
+        Returns: undefined
       }
     }
     Enums: {
