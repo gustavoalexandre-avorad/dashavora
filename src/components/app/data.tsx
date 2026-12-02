@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,6 +7,7 @@ import { applyFilters, previousPeriod, type Filters } from "@/lib/metrics";
 import { useAuth } from "@/hooks/useAuth";
 import { defaultFilters, scopedFilters } from "@/lib/filter-state";
 import { toast } from "sonner";
+import { loadDataset, saveDataset } from "@/lib/dataset-store";
 
 export const PERIODS = [
   { id: "30", label: "Últimos 30 dias", days: 30 },
@@ -24,15 +25,28 @@ export function useWorkspace() {
 export function usePipedrive(connectionId: string | undefined, enabled = true) {
   const { user } = useAuth();
   const fn = useServerFn(getPipedriveData);
+  const userId = user?.id;
+  // Last complete read kept on this device: shown at once while the live read refreshes it.
+  const [stored, setStored] = useState<{ key: string; data: PipedriveData | undefined } | null>(null);
+  const storeKey = userId && connectionId ? `${userId}:${connectionId}` : null;
+  useEffect(() => {
+    if (!userId || !connectionId) return;
+    let active = true;
+    void loadDataset<PipedriveData>(userId, connectionId).then((data) => { if (active) setStored({ key: `${userId}:${connectionId}`, data }); });
+    return () => { active = false; };
+  }, [userId, connectionId]);
   return useQuery({
-    queryKey: ["pipedrive", connectionId, user?.id],
+    queryKey: ["pipedrive", connectionId, userId],
     queryFn: async ({ signal }) => {
-      if (!connectionId) throw new Error("Conexão não selecionada");
+      if (!connectionId || !userId) throw new Error("Conexão não selecionada");
       const response = await fn({ data: { connectionId } });
       signal.throwIfAborted();
       if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
-      return await response.json() as PipedriveData;
+      const data = await response.json() as PipedriveData;
+      void saveDataset(userId, connectionId, data);
+      return data;
     },
+    placeholderData: () => (stored && stored.key === storeKey ? stored.data : undefined),
     enabled: enabled && !!connectionId && !!user,
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
@@ -93,6 +107,7 @@ function useSharedDataset() {
       if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
       const data = await response.json() as PipedriveData;
       qc.setQueryData(["pipedrive", conn.id, user?.id], data);
+      if (user?.id) void saveDataset(user.id, conn.id, data);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível atualizar. Dados anteriores preservados."); }
     finally { setManualRefreshing(false); }
   }, [conn?.id, read, qc, user?.id]);

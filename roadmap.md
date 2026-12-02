@@ -1,5 +1,7 @@
 # Evolução da plataforma
 - [x] Dividir leitura em dez partes conforme pedido: dez intervalos e até dez chamadas simultâneas para negócios e atividades. 20 testes passaram; leituras reais de negócios em 8,60 s e 7,95 s, 28.432 negócios, nenhum ID anterior perdido e três novos registros; dashboard renderizado sem erros. Não representa ganho de 10 vezes nem prazo garantido em produção.
+- [x] Reabertura instantânea: última leitura guardada no aparelho aparece na hora (0,6 s entre telas; 2,7 s recarregando no ambiente de teste) e atualiza em segundo plano. Primeira abertura continua ~8–17 s. 50 partes recusado: excede limite de chamadas do Pipedrive.
+- [ ] Publicar e medir reabertura no endereço publicado.
 - [x] Dúvida sobre retirar acessos do aplicativo Developer: permissões não reduzem páginas nem volume da leitura; não alterar os acessos existentes.
 - [x] Lentidão informada em 02/12: leitura paralela completa de negócios/atividades com limite de quatro chamadas; equivalência dos 28.429 IDs verificada; Conexões lê só metadados; comparação e variabilidade documentadas em docs/performance-audit.md. Atividades reais concluíram, mas leitura ainda demora ~53 s; melhora geral estável depende de medições publicadas.
 - [x] Revisão dos sete alertas de segurança selecionados: proteções de campos e remetente ativo confirmadas no banco, helpers verificados em sessão autenticada, recuperação por gestores bloqueada e testada; redirecionamentos do Pipedrive recusados de forma compatível com a publicação. Nenhum usuário ou dado real alterado.
