@@ -2,31 +2,42 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Copy, UserMinus, X } from "lucide-react";
+import { KeyRound, Power, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { listMembers, createInvitation, revokeInvitation, changeMember } from "@/lib/members.functions";
+import { listMembers, addMember, updateMemberAccess, changeMember } from "@/lib/members.functions";
 import { canChangeMember } from "@/lib/access-policy";
 import { useAuth } from "@/hooks/useAuth";
 import { Panel, SimpleTable } from "./ui";
-const labels = { owner: "Proprietário", manager: "Gestor", operator: "Operacional" };
+import { AccessLink, ROLE_LABELS, lastAccess } from "./access-ui";
+
 export function MembersPanel({ organizationId, role }: { organizationId: string; role: "owner" | "manager" }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const list = useServerFn(listMembers), invite = useServerFn(createInvitation), revoke = useServerFn(revokeInvitation), change = useServerFn(changeMember);
+  const list = useServerFn(listMembers), add = useServerFn(addMember), access = useServerFn(updateMemberAccess), change = useServerFn(changeMember);
   const result = useQuery({ queryKey: ["members", organizationId], queryFn: () => list({ data: { organizationId } }) });
-  const [email, setEmail] = useState(""), [profile, setProfile] = useState<"operator" | "manager">("operator"), [url, setUrl] = useState(""), [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState(""), [name, setName] = useState(""), [profile, setProfile] = useState<"operator" | "manager">("operator"), [url, setUrl] = useState(""), [busy, setBusy] = useState(false);
   async function run(action: () => Promise<unknown>) { setBusy(true); try { await action(); await qc.invalidateQueries({ queryKey: ["members", organizationId] }); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }
-  return <Panel title="Membros e convites">
+  return <Panel title="Usuários e acessos">
     {result.error && <p role="alert" className="text-sm text-destructive">{result.error.message}</p>}
-    <SimpleTable rows={result.data?.members ?? []} cols={[{ label: "E-mail", cell: (m) => m.email }, { label: "Perfil", cell: (m) => role === "owner" && canChangeMember(role, m.role, m.user_id === user?.id) ? <Select value={m.role} onValueChange={(v) => run(() => change({ data: { organizationId, userId: m.user_id, role: v as "operator" | "manager" } }))}><SelectTrigger aria-label={`Perfil de ${m.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="operator">Operacional</SelectItem><SelectItem value="manager">Gestor</SelectItem></SelectContent></Select> : labels[m.role] }, { label: "", cell: (m) => canChangeMember(role, m.role, m.user_id === user?.id) && <Button disabled={busy} size="icon" variant="ghost" aria-label={`Remover ${m.email}`} onClick={() => { if (confirm("Remover o acesso desta pessoa à clínica?")) run(() => change({ data: { organizationId, userId: m.user_id, role: null } })); }}><UserMinus className="h-4 w-4" /></Button> }]} />
-    <form className="mt-6 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await invite({ data: { organizationId, email, role: profile } }); setUrl(r.url); setEmail(""); }); }}>
-      <Input aria-label="E-mail do convidado" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-48 flex-1" />
-      <Select value={profile} onValueChange={(v) => setProfile(v as typeof profile)}><SelectTrigger aria-label="Perfil do convite" className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="operator">Operacional</SelectItem>{role === "owner" && <SelectItem value="manager">Gestor</SelectItem>}</SelectContent></Select>
-      <Button disabled={busy} type="submit">Criar convite</Button>
+    <SimpleTable empty="Nenhum usuário." rows={result.data?.members ?? []} cols={[
+      { label: "Usuário", cell: (m) => <div><div className="font-medium">{m.full_name ?? m.email}</div><div className="text-xs text-muted-foreground">{m.email}</div></div> },
+      { label: "Nível", cell: (m) => role === "owner" && canChangeMember(role, m.role, m.user_id === user?.id) ? <Select value={m.role} onValueChange={(v) => run(() => change({ data: { organizationId, userId: m.user_id, role: v as "operator" | "manager" } }))}><SelectTrigger aria-label={`Nível de ${m.email}`} className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="operator">Usuário</SelectItem><SelectItem value="manager">Gerente</SelectItem></SelectContent></Select> : ROLE_LABELS[m.role] },
+      { label: "Status", cell: (m) => <Badge variant={m.status === "active" ? "secondary" : "destructive"}>{m.status === "active" ? "Ativo" : "Desativado"}</Badge> },
+      { label: "Último acesso", cell: (m) => lastAccess(m.last_sign_in_at) },
+      { label: "", cell: (m) => canChangeMember(role, m.role, m.user_id === user?.id) && <div className="flex justify-end gap-1">
+        <Button disabled={busy} size="icon" variant="ghost" aria-label={`Link de senha para ${m.email}`} onClick={() => run(async () => { const r = await access({ data: { organizationId, userId: m.user_id, action: "reset" } }); if (r.url) setUrl(r.url); })}><KeyRound className="h-4 w-4" /></Button>
+        <Button disabled={busy} size="icon" variant="ghost" aria-label={`${m.status === "active" ? "Desativar" : "Ativar"} ${m.email}`} onClick={() => { if (m.status !== "active" || confirm("Desativar o acesso desta pessoa?")) run(() => access({ data: { organizationId, userId: m.user_id, action: m.status === "active" ? "disable" : "activate" } })); }}><Power className="h-4 w-4" /></Button>
+        <Button disabled={busy} size="icon" variant="ghost" aria-label={`Remover ${m.email}`} onClick={() => { if (confirm("Remover esta pessoa do cliente?")) run(() => change({ data: { organizationId, userId: m.user_id, role: null } })); }}><UserMinus className="h-4 w-4" /></Button>
+      </div> }]} />
+    <form className="mt-6 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { const r = await add({ data: { organizationId, email, fullName: name, role: profile } }); setUrl(r.url); setEmail(""); setName(""); }); }}>
+      <Input aria-label="Nome do usuário" placeholder="Nome" required minLength={2} value={name} onChange={(e) => setName(e.target.value)} className="min-w-40 flex-1" />
+      <Input aria-label="E-mail do usuário" placeholder="E-mail" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="min-w-48 flex-1" />
+      <Select value={profile} onValueChange={(v) => setProfile(v as typeof profile)}><SelectTrigger aria-label="Nível de acesso" className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="operator">Usuário</SelectItem>{role === "owner" && <SelectItem value="manager">Gerente</SelectItem>}</SelectContent></Select>
+      <Button disabled={busy} type="submit">Adicionar usuário</Button>
     </form>
-    {url && <div className="mt-3 flex gap-2"><Input readOnly value={url} aria-label="Link do convite" /><Button variant="outline" size="icon" aria-label="Copiar convite" onClick={async () => { await navigator.clipboard.writeText(url); toast.success("Convite copiado"); }}><Copy className="h-4 w-4" /></Button></div>}
-    <SimpleTable rows={(result.data?.invites ?? []).filter((i) => !i.accepted_at && !i.revoked_at)} cols={[{ label: "Convite", cell: (i) => i.email }, { label: "Perfil", cell: (i) => labels[i.role] }, { label: "Validade", cell: (i) => new Date(i.expires_at).toLocaleDateString("pt-BR") }, { label: "", cell: (i) => <Button variant="ghost" size="icon" disabled={busy} aria-label={`Revogar convite de ${i.email}`} onClick={() => run(() => revoke({ data: { organizationId, id: i.id } }))}><X className="h-4 w-4" /></Button> }]} />
+    {url && <AccessLink url={url} />}
   </Panel>;
 }

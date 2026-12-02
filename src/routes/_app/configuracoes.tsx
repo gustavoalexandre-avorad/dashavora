@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_app/configuracoes")({
   component: Page,
 });
 
-const ROLE: Record<string, string> = { owner: "Proprietário da clínica", manager: "Gestor comercial", operator: "Usuário operacional" };
+const ROLE: Record<string, string> = { owner: "Admin do cliente", manager: "Gerente", operator: "Usuário" };
 
 function Page() {
   const { user } = useAuth();

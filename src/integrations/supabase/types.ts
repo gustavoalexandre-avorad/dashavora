@@ -14,9 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_logs: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          organization_id: string | null
+          target_email: string | null
+          target_user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          organization_id?: string | null
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          organization_id?: string | null
+          target_email?: string | null
+          target_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_audit_logs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       analytics_reports: {
         Row: {
-          config: Json
+          config: NonNullable<Json>
           connection_id: string
           created_at: string
           id: string
@@ -27,8 +69,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          config?: Json
+          config?: NonNullable<Json>
           connection_id: string
           created_at?: string
           id?: string
@@ -40,7 +83,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          config?: Json
+          config?: NonNullable<Json>
           connection_id?: string
           created_at?: string
           id?: string
@@ -76,6 +119,7 @@ export type Database = {
           state: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           organization_id: string
@@ -105,6 +149,7 @@ export type Database = {
           role: Database["public"]["Enums"]["org_role"]
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -142,20 +187,27 @@ export type Database = {
       organization_members: {
         Row: {
           created_at: string
+          full_name: string | null
           organization_id: string
           role: Database["public"]["Enums"]["org_role"]
+          status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
+          full_name?: string | null
           organization_id: string
           role?: Database["public"]["Enums"]["org_role"]
+          status?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          full_name?: string | null
           organization_id?: string
           role?: Database["public"]["Enums"]["org_role"]
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -170,22 +222,41 @@ export type Database = {
       }
       organizations: {
         Row: {
+          contact_email: string | null
           created_at: string
           created_by: string
           id: string
+          max_users: number | null
           name: string
+          phone: string | null
+          responsible_name: string | null
+          slug: string | null
+          status: string
         }
+        ComputedFields: never
         Insert: {
+          contact_email?: string | null
           created_at?: string
           created_by: string
           id?: string
+          max_users?: number | null
           name: string
+          phone?: string | null
+          responsible_name?: string | null
+          slug?: string | null
+          status?: string
         }
         Update: {
+          contact_email?: string | null
           created_at?: string
           created_by?: string
           id?: string
+          max_users?: number | null
           name?: string
+          phone?: string | null
+          responsible_name?: string | null
+          slug?: string | null
+          status?: string
         }
         Relationships: []
       }
@@ -207,6 +278,7 @@ export type Database = {
           status: string
           webhook_id: number | null
         }
+        ComputedFields: never
         Insert: {
           api_domain?: string | null
           attended_stage_id?: number | null
@@ -264,6 +336,7 @@ export type Database = {
           stage_id: number | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           connection_id: string
@@ -306,6 +379,7 @@ export type Database = {
           refresh_token_enc: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_token_enc: string
           connection_id: string
@@ -334,15 +408,16 @@ export type Database = {
         Row: {
           active_connection_id: string | null
           active_organization_id: string | null
-          default_filters: Json
+          default_filters: NonNullable<Json>
           favorite_kpis: string[]
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_connection_id?: string | null
           active_organization_id?: string | null
-          default_filters?: Json
+          default_filters?: NonNullable<Json>
           favorite_kpis?: string[]
           updated_at?: string
           user_id: string
@@ -350,7 +425,7 @@ export type Database = {
         Update: {
           active_connection_id?: string | null
           active_organization_id?: string | null
-          default_filters?: Json
+          default_filters?: NonNullable<Json>
           favorite_kpis?: string[]
           updated_at?: string
           user_id?: string
@@ -363,6 +438,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -384,6 +460,7 @@ export type Database = {
         Args: { _hash: string }
         Returns: string
       }
+      admin_delete_organization: { Args: { _org: string }; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

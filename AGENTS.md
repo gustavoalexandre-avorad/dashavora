@@ -47,3 +47,7 @@ use the editor.
 - Spreadsheet exports dynamically load the workbook library in the browser. Why: keep heavy export dependencies out of initial rendering and server execution.
 - Individual activities are fetched on demand with a separate authorized short cache; overdue compares due date to the read date and completion is never classified as contact. Why: keep core dashboards fast and avoid fabricated contact evidence.
 - Funil das CRCs: stage-change dates come from Pipedrive stage_change_time (last change only); funnel math lives in src/lib/crc-funnel.ts. Why: no full stage history without events.
+- Multi-tenant admin: organizations are the clients (tenants); platform super admin = `user_roles.admin`; client roles map owner=Admin do cliente, manager=Gerente, operator=Usuário. Why: reuse existing tenant tables instead of duplicating.
+- Public signup is disabled; accounts are created only server-side (`tenant-admin.server.ts`) with a one-use recovery link shown for copying (no email domain). Why: only admins grant access.
+- `is_org_member`/`org_role_of` require active membership and active organization, so blocking a client or disabling a user closes RLS access; accounts with no active membership are banned. Why: blocked users must not keep using the app.
+- Membership changes go only through audited server functions (`admin_audit_logs`); there is no direct client write policy on organization_members. Why: prevent tenant/role self-escalation.

@@ -1,12 +1,15 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { BarChart3, Building2, Cable, Coins, LayoutDashboard, LogOut, Megaphone, Settings, Users, Wrench } from "lucide-react";
+import { BarChart3, Building2, ShieldCheck, Cable, Coins, LayoutDashboard, LogOut, Megaphone, Settings, Users, Wrench } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/app/Logo";
 import { FiltersProvider, useDataset } from "@/components/app/data";
 import { FiltersBar } from "@/components/app/FiltersBar";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { amIPlatformAdmin } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
@@ -44,11 +47,14 @@ function Shell() {
   const { user } = useAuth();
   const ds = useDataset();
   const org = ds.ws.data?.orgs.find((o) => o.id === ds.ws.data?.activeOrgId);
-  const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && ds.data;
+  const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin") && ds.data;
+  const adminFn = useServerFn(amIPlatformAdmin);
+  const isAdmin = useQuery({ queryKey: ["platform-admin", user?.id], queryFn: () => adminFn(), staleTime: 5 * 60_000 }).data?.admin ?? false;
+  const nav2 = isAdmin ? [{ to: "/admin", label: "Administração", icon: ShieldCheck }, ...NAV2] : NAV2;
 
   const item = (n: { to: string; label: string; icon: typeof Users }) => (
     <Link key={n.to} to={n.to} className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
-      pathname === n.to ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60")}>
+      (pathname === n.to || (n.to === "/admin" && pathname.startsWith("/admin"))) ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60")}>
       <n.icon className="h-4 w-4 opacity-70" /> {n.label}
     </Link>
   );
@@ -63,7 +69,7 @@ function Shell() {
         </div>
         <nav className="mt-4 space-y-0.5">{NAV.map(item)}</nav>
         <div className="mt-6 px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Conta</div>
-        <nav className="mt-1 space-y-0.5">{NAV2.map(item)}</nav>
+        <nav className="mt-1 space-y-0.5">{nav2.map(item)}</nav>
         <div className="mt-auto border-t pt-3">
           <div className="truncate px-2.5 text-xs text-muted-foreground">{user?.email}</div>
           <button onClick={() => supabase.auth.signOut()} className="mt-1 flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent/60">
@@ -73,7 +79,7 @@ function Shell() {
       </aside>
       <div className="min-w-0 flex-1">
         <div className="flex gap-1 overflow-x-auto border-b p-2 md:hidden">
-          {[...NAV, ...NAV2].map((n) => (
+          {[...NAV, ...nav2].map((n) => (
             <Link key={n.to} to={n.to} className={cn("whitespace-nowrap rounded-md px-2.5 py-1 text-xs", pathname === n.to ? "bg-accent text-accent-foreground" : "text-muted-foreground")}>{n.label}</Link>
           ))}
         </div>

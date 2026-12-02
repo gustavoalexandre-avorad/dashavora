@@ -24,6 +24,8 @@ import { Route as AppEquipeRouteImport } from './routes/_app/equipe'
 import { Route as AppFinanceiroRouteImport } from './routes/_app/financeiro'
 import { Route as AppFunilCrcRouteImport } from './routes/_app/funil-crc'
 import { Route as AppMarketingRouteImport } from './routes/_app/marketing'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminClientesIdRouteImport } from './routes/_app/admin/clientes.$id'
 import { Route as ApiPublicPipedriveCallbackRouteImport } from './routes/api/public/pipedrive/callback'
 import { Route as ApiPublicPipedriveEventsRouteImport } from './routes/api/public/pipedrive/events'
 
@@ -101,6 +103,16 @@ const AppMarketingRoute = AppMarketingRouteImport.update({
   path: '/marketing',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminClientesIdRoute = AppAdminClientesIdRouteImport.update({
+  id: '/admin/clientes/$id',
+  path: '/admin/clientes/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiPublicPipedriveCallbackRoute =
   ApiPublicPipedriveCallbackRouteImport.update({
     id: '/api/public/pipedrive/callback',
@@ -129,6 +141,8 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof AppFinanceiroRoute
   '/funil-crc': typeof AppFunilCrcRoute
   '/marketing': typeof AppMarketingRoute
+  '/admin/': typeof AppAdminIndexRoute
+  '/admin/clientes/$id': typeof AppAdminClientesIdRoute
   '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
   '/api/public/pipedrive/events': typeof ApiPublicPipedriveEventsRoute
 }
@@ -147,6 +161,8 @@ export interface FileRoutesByTo {
   '/financeiro': typeof AppFinanceiroRoute
   '/funil-crc': typeof AppFunilCrcRoute
   '/marketing': typeof AppMarketingRoute
+  '/admin': typeof AppAdminIndexRoute
+  '/admin/clientes/$id': typeof AppAdminClientesIdRoute
   '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
   '/api/public/pipedrive/events': typeof ApiPublicPipedriveEventsRoute
 }
@@ -167,6 +183,8 @@ export interface FileRoutesById {
   '/_app/financeiro': typeof AppFinanceiroRoute
   '/_app/funil-crc': typeof AppFunilCrcRoute
   '/_app/marketing': typeof AppMarketingRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/admin/clientes/$id': typeof AppAdminClientesIdRoute
   '/api/public/pipedrive/callback': typeof ApiPublicPipedriveCallbackRoute
   '/api/public/pipedrive/events': typeof ApiPublicPipedriveEventsRoute
 }
@@ -187,6 +205,8 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/funil-crc'
     | '/marketing'
+    | '/admin/'
+    | '/admin/clientes/$id'
     | '/api/public/pipedrive/callback'
     | '/api/public/pipedrive/events'
   fileRoutesByTo: FileRoutesByTo
@@ -205,6 +225,8 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/funil-crc'
     | '/marketing'
+    | '/admin'
+    | '/admin/clientes/$id'
     | '/api/public/pipedrive/callback'
     | '/api/public/pipedrive/events'
   id:
@@ -224,6 +246,8 @@ export interface FileRouteTypes {
     | '/_app/financeiro'
     | '/_app/funil-crc'
     | '/_app/marketing'
+    | '/_app/admin/'
+    | '/_app/admin/clientes/$id'
     | '/api/public/pipedrive/callback'
     | '/api/public/pipedrive/events'
   fileRoutesById: FileRoutesById
@@ -345,6 +369,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMarketingRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin/clientes/$id': {
+      id: '/_app/admin/clientes/$id'
+      path: '/admin/clientes/$id'
+      fullPath: '/admin/clientes/$id'
+      preLoaderRoute: typeof AppAdminClientesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/public/pipedrive/callback': {
       id: '/api/public/pipedrive/callback'
       path: '/api/public/pipedrive/callback'
@@ -373,6 +411,8 @@ interface AppRouteChildren {
   AppFinanceiroRoute: typeof AppFinanceiroRoute
   AppFunilCrcRoute: typeof AppFunilCrcRoute
   AppMarketingRoute: typeof AppMarketingRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminClientesIdRoute: typeof AppAdminClientesIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -386,6 +426,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppFinanceiroRoute: AppFinanceiroRoute,
   AppFunilCrcRoute: AppFunilCrcRoute,
   AppMarketingRoute: AppMarketingRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminClientesIdRoute: AppAdminClientesIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

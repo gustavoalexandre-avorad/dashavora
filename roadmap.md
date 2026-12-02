@@ -18,4 +18,5 @@
   - Perfil operacional: todos os relatórios, sem gestão de membros ou conexões.
 - [x] Safras por semana/mês/trimestre, janelas maduras, médias agregada/simples e regressão sem projeções enganosas.
 - [ ] Conversões históricas entre etapas: dependem de eventos reais acumulados; etapa atual não comprova passagem anterior. Comparativos de origem sobre dados atuais já estão disponíveis.
-- [x] Validados painel, filtro de etapa persistente, relatório de safras e convites; 19 testes passaram.
+- [x] Validados painel, filtro de etapa persistente, relatório de safras e convites; 19 testes passaram.- [x] Administração da plataforma: clientes (criar/editar/bloquear/excluir), usuários e acessos por cliente, níveis Admin do cliente/Gerente/Usuário, cadastro público desligado, links de senha copiáveis, registro de ações.
+  - [ ] Permissões finas por funcionalidade além dos quatro níveis: aguardando definição de quais telas cada nível pode ver.

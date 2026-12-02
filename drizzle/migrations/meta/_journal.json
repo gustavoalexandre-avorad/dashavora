@@ -50,6 +50,13 @@
       "when": 1795122277548,
       "tag": "0006_correct_report_scope_arguments",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796229083120,
+      "tag": "0007_platform_admin_multitenant",
+      "breakpoints": true
     }
   ]
 }

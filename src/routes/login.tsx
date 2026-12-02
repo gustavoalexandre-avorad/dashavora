@@ -23,7 +23,7 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-type Mode = "signin" | "signup" | "forgot";
+type Mode = "signin" | "forgot";
 
 function LoginPage() {
   const { user } = useAuth();
@@ -31,7 +31,6 @@ function LoginPage() {
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [clinic, setClinic] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
 
@@ -50,14 +49,6 @@ function LoginPage() {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-      } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: window.location.origin, data: { clinic_name: clinic || undefined } },
-        });
-        if (error) throw error;
-        setSent("Enviamos um link de confirmação para o seu e-mail.");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw error;
@@ -76,21 +67,15 @@ function LoginPage() {
         <Logo />
         <div className="mx-auto w-full max-w-sm">
           <h1 className="text-2xl font-semibold tracking-tight">
-            {mode === "signin" ? "Entrar na plataforma" : mode === "signup" ? "Criar conta da clínica" : "Recuperar senha"}
+            {mode === "signin" ? "Entrar na plataforma" : "Recuperar senha"}
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            {mode === "signup" ? "Comece conectando o Pipedrive da sua clínica." : "Seus indicadores comerciais, direto do Pipedrive."}
+            Seus indicadores comerciais, direto do Pipedrive.
           </p>
           {sent ? (
             <div className="mt-8 rounded-lg border bg-accent p-4 text-sm text-accent-foreground">{sent}</div>
           ) : (
             <form onSubmit={submit} className="mt-8 space-y-4">
-              {mode === "signup" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="clinic">Nome da clínica</Label>
-                  <Input id="clinic" value={clinic} onChange={(e) => setClinic(e.target.value)} placeholder="Clínica Sorriso" />
-                </div>
-              )}
               <div className="space-y-1.5">
                 <Label htmlFor="email">E-mail</Label>
                 <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -109,18 +94,14 @@ function LoginPage() {
                 </div>
               )}
               <Button type="submit" className="w-full" disabled={busy}>
-                {mode === "signin" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"}
+                {mode === "signin" ? "Entrar" : "Enviar link"}
               </Button>
             </form>
           )}
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            {mode === "signin" ? "Ainda não tem conta? " : "Já tem conta? "}
-            <button
-              className="font-medium text-foreground underline-offset-4 hover:underline"
-              onClick={() => { setSent(null); setMode(mode === "signin" ? "signup" : "signin"); }}
-            >
-              {mode === "signin" ? "Criar conta" : "Entrar"}
-            </button>
+            {mode === "signin" ? "O acesso é liberado pelo administrador da sua empresa." : (
+              <button className="font-medium text-foreground underline-offset-4 hover:underline" onClick={() => { setSent(null); setMode("signin"); }}>Voltar para entrar</button>
+            )}
           </p>
         </div>
         <p className="text-xs text-muted-foreground">Dados tratados conforme a LGPD.</p>
