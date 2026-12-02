@@ -1,12 +1,13 @@
 type Params = Record<string, string | number>;
 export type DealPage<T> = { data: T[] | null; additional_data?: { next_cursor?: string | null } };
 type RawDeal = { id: number; update_time?: string | null };
+const READ_PARTS = 10;
 
 /** Adjacent half-open ranges cover the entire timeline, including both unbounded ends. */
 export function updateRanges(oldest: number, now: number): Params[] {
   if (!Number.isFinite(oldest) || oldest >= now) return [{}];
-  const boundaries = Array.from({ length: 7 }, (_, index) =>
-    new Date(Math.floor((oldest + (now - oldest) * (index + 1) / 8) / 1000) * 1000).toISOString().replace(".000Z", "Z"));
+  const boundaries = Array.from({ length: READ_PARTS - 1 }, (_, index) =>
+    new Date(Math.floor((oldest + (now - oldest) * (index + 1) / READ_PARTS) / 1000) * 1000).toISOString().replace(".000Z", "Z"));
   const unique = [...new Set(boundaries)];
   return Array.from({ length: unique.length + 1 }, (_, index) => {
     const from = unique[index - 1], until = unique[index];
@@ -14,7 +15,7 @@ export function updateRanges(oldest: number, now: number): Params[] {
   });
 }
 
-/** Four requests maximum; each range keeps its own opaque cursor. No partial result on failure. */
+/** Ten requests maximum; each range keeps its own opaque cursor. No partial result on failure. */
 export async function readAllRecords<T extends RawDeal>(
   read: (path: string, params: Params) => Promise<DealPage<T>>,
   consume: (rows: T[]) => void,
@@ -53,7 +54,7 @@ export async function readAllRecords<T extends RawDeal>(
       } catch (error) { failed = true; throw error; }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(READ_PARTS, jobs.length) }, worker));
   return pages;
 }
 

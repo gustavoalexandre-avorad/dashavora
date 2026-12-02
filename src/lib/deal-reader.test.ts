@@ -3,14 +3,14 @@ import { readAllDeals, readAllRecords, updateRanges, type DealPage } from "./dea
 
 it("covers history without gaps, with inclusive starts and exclusive ends", () => {
   const ranges = updateRanges(Date.parse("2024-01-01"), Date.parse("2026-01-01"));
-  expect(ranges).toHaveLength(8);
+  expect(ranges).toHaveLength(10);
   expect(ranges[0]?.['updated_until']).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
   expect(ranges[0]?.['updated_since']).toBeUndefined();
-  expect(ranges[7]?.['updated_until']).toBeUndefined();
+  expect(ranges[9]?.['updated_until']).toBeUndefined();
   for (let i = 1; i < ranges.length; i++) expect(ranges[i]?.['updated_since']).toBe(ranges[i - 1]?.['updated_until']);
 });
 
-it("returns every active and archived deal with at most four simultaneous reads", async () => {
+it("returns every active and archived deal with ten simultaneous reads maximum", async () => {
   const rows = Array.from({ length: 1200 }, (_, id) => ({ id, update_time: new Date(Date.UTC(2024, 0, 1) + id * 60_000).toISOString() }));
   const collected: number[] = [];
   let inFlight = 0, peak = 0;
@@ -26,8 +26,7 @@ it("returns every active and archived deal with at most four simultaneous reads"
     return { data, additional_data: { next_cursor: start + 500 < selected.length ? String(start + 500) : null } };
   }, data => collected.push(...data.map(r => r.id)), Date.UTC(2024, 0, 2));
   expect(collected.sort((a,b) => a-b)).toEqual(rows.map(r => r.id));
-  expect(peak).toBeLessThanOrEqual(4);
-  expect(peak).toBeGreaterThan(2);
+  expect(peak).toBe(10);
 });
 
 it("falls back to full pagination when the provider omits update dates", async () => {

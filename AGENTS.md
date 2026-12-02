@@ -44,7 +44,7 @@ use the editor.
 - The shared dataset provider computes filtered records once and resets connection-specific state through a scope key; explicit null means all pipelines, preventing implicit fallback.
 - Creation presets remove only creation bounds; applyFilters preserves the acquisition base and semanticMetrics applies won-date bounds only to wins, revenue, ticket and sales duration, including conversion numerators. Pass filters through every aggregation adapter. Why: gain dates must not turn leads into wins or force 100% conversion.
 - Pipedrive reads use a bounded 60-second isolate-local cache after RLS authorization, with concurrent deduplication; do not persist CRM rows in the database.
-- Full deal and activity reads partition update-time ranges with unbounded ends and independent cursors, capped at four requests per read; publish only after all ranges complete. Why: reduce serial latency without truncating history or increasing unbounded load.
+- Full deal and activity reads use ten update-time ranges with unbounded ends and independent cursors, capped at ten requests per read; publish only after all ranges complete. Why: parallelize complete history within the user's requested bound.
 - Connection mapping reads authorized metadata only, not deals. Why: configuring stages and fields must not wait for CRM history.
 - Current stage occupancy is distinct from historical funnel conversion; only timestamped transition evidence may drive historical stage metrics.
 - Full datasets use authenticated JSON Response server functions to avoid serialization ceilings without truncation.
