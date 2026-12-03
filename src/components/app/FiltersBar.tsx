@@ -94,6 +94,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
       <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setFilters({ pipelineId: null })}><X className="h-3.5 w-3.5" />Limpar todos</Button>
       {filters.from && filters.to && filters.from > filters.to && <span role="alert" className="text-xs text-destructive">A data inicial deve ser anterior à final.</span>}
       <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+        {data.partialSince && <span className="text-primary">Mostrando negócios deste mês; carregando o histórico…</span>}
         {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
         <Button size="sm" variant="outline" className="h-8" onClick={onRefresh} disabled={refreshing}>
           <RefreshCw className={refreshing ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} /> Atualizar

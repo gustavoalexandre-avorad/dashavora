@@ -134,6 +134,7 @@ export interface PipedriveData {
   lostReasons: string[];
   fetchedAt: string;
   truncated: boolean;
+  partialSince?: string | null;
   companyDomain: string | null;
 }
 
@@ -163,14 +164,14 @@ export const getPipedriveMetadata = createServerFn({ method: "GET" })
 
 export const getPipedriveData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ connectionId: z.string().uuid(), force: z.boolean().optional() }))
+  .inputValidator(z.object({ connectionId: z.string().uuid(), force: z.boolean().optional(), since: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional() }))
   .handler(async ({ context, data }): Promise<Response> => {
     // RLS confirms the caller belongs to the connection's organization.
     const { data: conn } = await context.supabase.from("pipedrive_connections").select("*").eq("id", data.connectionId).maybeSingle();
     if (!conn || !conn.api_domain) throw new Error("Conexão não encontrada ou sem permissão.");
     const apiDomain = conn.api_domain;
     const { getAccess, pdGet, datasetCache } = await import("./pipedrive.server");
-    const dataset = await datasetCache.get(`${conn.organization_id}:${conn.id}`, async (): Promise<PipedriveData> => {
+    const dataset = await datasetCache.get(`${conn.organization_id}:${conn.id}${data.since ? `:since:${data.since}` : ""}`, async (): Promise<PipedriveData> => {
     const started = Date.now();
     const { READ_BUDGET_MS } = await import("./provider-policy");
     const deadline = started + READ_BUDGET_MS;
@@ -249,9 +250,11 @@ export const getPipedriveData = createServerFn({ method: "GET" })
           custom,
         });
       } },
+      Date.now(),
+      data.since,
     );
 
-    await context.supabase.from("pipedrive_connections").update({ last_synced_at: new Date().toISOString() }).eq("id", conn.id);
+    if (!data.since) await context.supabase.from("pipedrive_connections").update({ last_synced_at: new Date().toISOString() }).eq("id", conn.id);
 
     console.info("pipedrive_dataset", { connectionId: conn.id, durationMs: Date.now() - started, deals: deals.length, pages });
     return {
@@ -263,6 +266,7 @@ export const getPipedriveData = createServerFn({ method: "GET" })
       lostReasons: [...lost],
       fetchedAt: new Date().toISOString(),
       truncated,
+      partialSince: data.since ?? null,
       companyDomain: conn.company_domain,
     };
     }, data.force);

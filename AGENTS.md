@@ -60,3 +60,4 @@ use the editor.
 - `is_org_member`/`org_role_of` require active membership and active organization, so blocking a client or disabling a user closes RLS access; accounts with no active membership are banned. Why: blocked users must not keep using the app.
 - Membership changes go only through audited server functions (`admin_audit_logs`); there is no direct client write policy on organization_members. Why: prevent tenant/role self-escalation.
 - Last full dataset per user+connection lives in browser IndexedDB (`dataset-store.ts`, 7 days), shown while a live read refreshes; purged on identity change. Keep parallel reads at 10 (Pipedrive burst limits). Why: instant reopen without DB replicas.
+- First open with no device cache reads deals updated since month start, then the full dataset replaces it. Why: fast first screen without partial persistence.

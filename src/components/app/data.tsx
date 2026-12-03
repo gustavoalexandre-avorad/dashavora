@@ -25,6 +25,7 @@ export function useWorkspace() {
 export function usePipedrive(connectionId: string | undefined, enabled = true) {
   const { user } = useAuth();
   const fn = useServerFn(getPipedriveData);
+  const qc = useQueryClient();
   const userId = user?.id;
   // Last complete read kept on this device: shown at once while the live read refreshes it.
   const [stored, setStored] = useState<{ key: string; data: PipedriveData | undefined } | null>(null);
@@ -39,6 +40,23 @@ export function usePipedrive(connectionId: string | undefined, enabled = true) {
     queryKey: ["pipedrive", connectionId, userId],
     queryFn: async ({ signal }) => {
       if (!connectionId || !userId) throw new Error("Conexão não selecionada");
+      const key = ["pipedrive", connectionId, userId];
+      if (!qc.getQueryData(key)) {
+        // Nothing to show yet: read this month's deals first so panels open quickly.
+        const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+        const since = start.toISOString().replace(/\.\d{3}Z$/, "Z");
+        const full = fn({ data: { connectionId } });
+        try {
+          const quick = await fn({ data: { connectionId, since } });
+          if (quick.ok && !signal.aborted && !qc.getQueryData(key)) qc.setQueryData(key, await quick.json() as PipedriveData);
+        } catch { /* the full read below still decides the result */ }
+        const response = await full;
+        signal.throwIfAborted();
+        if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
+        const data = await response.json() as PipedriveData;
+        void saveDataset(userId, connectionId, data);
+        return data;
+      }
       const response = await fn({ data: { connectionId } });
       signal.throwIfAborted();
       if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
