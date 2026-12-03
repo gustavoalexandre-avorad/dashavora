@@ -45,12 +45,12 @@ export function usePipedrive(connectionId: string | undefined, enabled = true) {
         // Nothing to show yet: read this month's deals first so panels open quickly.
         const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
         const since = start.toISOString().replace(/\.\d{3}Z$/, "Z");
-        const full = fn({ data: { connectionId } });
+        // The history starts after the month so both reads don't compete for Pipedrive's request limit.
         try {
           const quick = await fn({ data: { connectionId, since } });
           if (quick.ok && !signal.aborted && !qc.getQueryData(key)) qc.setQueryData(key, await quick.json() as PipedriveData);
         } catch { /* the full read below still decides the result */ }
-        const response = await full;
+        const response = await fn({ data: { connectionId } });
         signal.throwIfAborted();
         if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
         const data = await response.json() as PipedriveData;
