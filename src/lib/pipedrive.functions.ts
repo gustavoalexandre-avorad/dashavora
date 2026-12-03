@@ -15,13 +15,13 @@ export const getWorkspace = createServerFn({ method: "GET" })
       supabase.from("organization_members").select("role, organization_id").eq("user_id", userId).eq("status", "active"),
       supabase.from("user_preferences").select("active_organization_id,active_connection_id").eq("user_id", userId).maybeSingle(),
       supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
-      supabase.from("organizations").select("id,name,status").eq("status", "active").order("name"),
+      supabase.from("organizations").select("id,name,status,hidden_tabs").eq("status", "active").order("name"),
     ]);
     for (const result of [membershipsR, prefsR, adminR, orgsR]) if (result.error) throw new Error(result.error.message);
     const memberships = membershipsR.data; const prefs = prefsR.data;
     const platformAdmin = adminR.data === true;
     const orgs = (orgsR.data ?? []).filter((o) => canViewClientPanels(platformAdmin, (memberships ?? []).some((m) => m.organization_id === o.id), o.status))
-      .map((o) => ({ id: o.id, name: o.name, role: memberships?.find((m) => m.organization_id === o.id)?.role ?? null }));
+      .map((o) => ({ id: o.id, name: o.name, hidden_tabs: o.hidden_tabs, role: memberships?.find((m) => m.organization_id === o.id)?.role ?? null }));
     const activeOrgId = prefs?.active_organization_id && orgs.some((o) => o.id === prefs.active_organization_id) ? prefs.active_organization_id : orgs[0]?.id ?? null;
     const connectionsR = activeOrgId ? await supabase.from("pipedrive_connections").select("id,organization_id,company_name,company_domain,pipedrive_user_name,primary_pipeline_id,status,last_synced_at,created_at,scheduled_stage_id,attended_stage_id,source_field_key,webhook_id").eq("organization_id", activeOrgId).order("created_at") : { data: [], error: null };
     if (connectionsR.error) throw new Error(connectionsR.error.message);
@@ -36,6 +36,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
       role: orgs.find((o) => o.id === activeOrgId)?.role ?? null,
       connections: orgConnections,
       activeConnection,
+      hiddenTabs: orgs.find((o) => o.id === activeOrgId)?.hidden_tabs ?? [],
     };
   });
 

@@ -33,3 +33,4 @@
 - [x] Validados painel, filtro de etapa persistente, relatório de safras e convites; 19 testes passaram.- [x] Administração da plataforma: clientes (criar/editar/bloquear/excluir), usuários e acessos por cliente, níveis Admin do cliente/Gerente/Usuário, cadastro público desligado, links de senha copiáveis, registro de ações.
   - [ ] Permissões finas por funcionalidade além dos quatro níveis: aguardando definição de quais telas cada nível pode ver.
 - Leitura rápida do mês atual antes do histórico completo (primeira abertura).
+- [x] Abas por cliente: o administrador marca/desmarca as 10 abas do menu de cada cliente na tela do cliente; aba retirada some do menu e o endereço digitado cai na primeira aba liberada; ao menos uma precisa ficar visível. 85 testes passaram e o fluxo foi validado no navegador com a Integrar Poa (retirar, bloquear o endereço e devolver a aba).

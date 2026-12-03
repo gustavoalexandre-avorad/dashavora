@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { canManageMember } from "./access-policy";
+import { HIDEABLE_TABS } from "./panel-tabs";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -43,7 +44,7 @@ export const adminGetClient = createServerFn({ method: "GET" }).middleware([requ
   const admin = await requireAdmin(context);
   const { membersWithAccounts } = await import("./tenant-admin.server");
   const [org, logs] = await Promise.all([
-    admin.from("organizations").select("id,name,responsible_name,contact_email,phone,slug,status,max_users,created_at").eq("id", data.id).maybeSingle(),
+    admin.from("organizations").select("id,name,responsible_name,contact_email,phone,slug,status,max_users,hidden_tabs,created_at").eq("id", data.id).maybeSingle(),
     admin.from("admin_audit_logs").select("id,action,target_email,details,created_at,actor_id").eq("organization_id", data.id).order("created_at", { ascending: false }).limit(50),
   ]);
   if (org.error) throw org.error;
@@ -117,3 +118,22 @@ export const adminUpdateUser = createServerFn({ method: "POST" }).middleware([re
   if (data.action === "reset") await audit(admin, { actor_id: context.userId, organization_id: data.organizationId, action: "user.reset", target_user_id: data.userId, target_email: email });
   return { url };
 });
+
+/** Which sidebar tabs a client keeps. At least one tab must stay visible. */
+export const adminSetClientTabs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({
+    id,
+    hidden_tabs: z.array(z.string().max(60).refine((path) => HIDEABLE_TABS.some((tab) => tab.to === path), "Aba desconhecida."))
+      .max(HIDEABLE_TABS.length)
+      .refine((paths) => new Set(paths).size === paths.length, "Há abas repetidas.")
+      .refine((paths) => paths.length < HIDEABLE_TABS.length, "Deixe ao menos uma aba visível."),
+  }))
+  .handler(async ({ context, data }) => {
+    const admin = await requireAdmin(context);
+    const { audit } = await import("./tenant-admin.server");
+    const { error } = await admin.from("organizations").update({ hidden_tabs: data.hidden_tabs }).eq("id", data.id);
+    if (error) throw error;
+    await audit(admin, { actor_id: context.userId, organization_id: data.id, action: "client.tabs", details: { hidden: data.hidden_tabs } });
+    return { ok: true };
+  });

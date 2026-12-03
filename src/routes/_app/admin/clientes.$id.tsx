@@ -7,12 +7,14 @@ import { ArrowLeft, KeyRound, Power, Trash2, UserMinus, LayoutDashboard } from "
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { ClientForm } from "@/components/app/ClientForm";
 import { AccessLink, ROLE_LABELS, lastAccess } from "@/components/app/access-ui";
-import { adminAddUser, adminDeleteClient, adminGetClient, adminSaveClient, adminSetClientStatus, adminUpdateUser } from "@/lib/admin.functions";
+import { adminAddUser, adminDeleteClient, adminGetClient, adminSaveClient, adminSetClientStatus, adminSetClientTabs, adminUpdateUser } from "@/lib/admin.functions";
+import { ACCOUNT_TABS, PANEL_TABS } from "@/lib/panel-tabs";
 import { useAuth } from "@/hooks/useAuth";
 import { setActive } from "@/lib/pipedrive.functions";
 import { useSingleFlight } from "@/hooks/use-single-flight";
@@ -22,14 +24,14 @@ export const Route = createFileRoute("/_app/admin/clientes/$id")({
   component: ClientPage,
 });
 
-const ACTIONS: Record<string, string> = { "client.created": "Cliente criado", "client.updated": "Cliente editado", "client.blocked": "Cliente bloqueado", "client.activated": "Cliente ativado", "user.created": "Usuário criado", "user.activate": "Usuário ativado", "user.disable": "Usuário desativado", "user.remove": "Usuário removido", "user.role": "Nível alterado", "user.reset": "Link de senha gerado" };
+const ACTIONS: Record<string, string> = { "client.created": "Cliente criado", "client.updated": "Cliente editado", "client.blocked": "Cliente bloqueado", "client.activated": "Cliente ativado", "user.created": "Usuário criado", "user.activate": "Usuário ativado", "user.disable": "Usuário desativado", "user.remove": "Usuário removido", "user.role": "Nível alterado", "user.reset": "Link de senha gerado", "client.tabs": "Abas alteradas" };
 type Role = "owner" | "manager" | "operator";
 
 function ClientPage() {
   const { id } = Route.useParams();
   const { user } = useAuth();
   const [memberPage, setMemberPage] = useState(0);
-  const get = useServerFn(adminGetClient), save = useServerFn(adminSaveClient), setStatus = useServerFn(adminSetClientStatus), del = useServerFn(adminDeleteClient), add = useServerFn(adminAddUser), upd = useServerFn(adminUpdateUser);
+  const get = useServerFn(adminGetClient), save = useServerFn(adminSaveClient), setStatus = useServerFn(adminSetClientStatus), del = useServerFn(adminDeleteClient), add = useServerFn(adminAddUser), upd = useServerFn(adminUpdateUser), setTabs = useServerFn(adminSetClientTabs);
   const q = useQuery({ queryKey: ["admin", "client", id, user?.id, memberPage], queryFn: () => get({ data: { id, page: memberPage } }), enabled: !!user, staleTime: 30_000, placeholderData: (prev) => prev });
   const qc = useQueryClient(), navigate = useNavigate();
   const activate = useServerFn(setActive);
@@ -55,7 +57,7 @@ function ClientPage() {
       <Button variant="destructive" disabled={busy} onClick={() => { if (prompt(`Esta ação exclui o cliente, suas conexões e relatórios salvos. Digite ${client.slug ?? client.name} para confirmar.`) === (client.slug ?? client.name)) run(async () => { await del({ data: { id } }); await navigate({ to: "/admin" }); }, "Cliente excluído"); }}><Trash2 className="h-4 w-4" /> Excluir</Button>
     </div>} />
     <Tabs defaultValue="users">
-      <TabsList><TabsTrigger value="users">Usuários e Acessos</TabsTrigger><TabsTrigger value="data">Dados do cliente</TabsTrigger><TabsTrigger value="logs">Registro de ações</TabsTrigger></TabsList>
+      <TabsList><TabsTrigger value="users">Usuários e Acessos</TabsTrigger><TabsTrigger value="data">Dados do cliente</TabsTrigger><TabsTrigger value="tabs">Abas do painel</TabsTrigger><TabsTrigger value="logs">Registro de ações</TabsTrigger></TabsList>
       <TabsContent value="users" className="space-y-6">
         {!hasAdmin && <p className="rounded-md border border-primary/40 bg-accent p-3 text-sm text-accent-foreground">Este cliente ainda não tem administrador. Adicione o primeiro abaixo.</p>}
         <Panel title="Usuários e Acessos">
@@ -83,6 +85,9 @@ function ClientPage() {
       <TabsContent value="data"><Panel title="Dados do cliente">
         <ClientForm key={client.id + client.status} busy={busy} submitLabel="Salvar alterações" initial={{ name: client.name, responsible_name: client.responsible_name ?? "", contact_email: client.contact_email ?? "", phone: client.phone ?? "", slug: client.slug ?? "", status: client.status === "blocked" ? "blocked" : "active", max_users: client.max_users }} onSubmit={(v) => run(() => save({ data: { ...v, id } }), "Cliente atualizado")} />
       </Panel></TabsContent>
+      <TabsContent value="tabs"><Panel title="Abas visíveis para este cliente">
+        <ClientTabsForm key={`${client.id}:${client.hidden_tabs.join(",")}`} busy={busy} hidden={client.hidden_tabs} onSave={(hidden) => run(async () => { await setTabs({ data: { id, hidden_tabs: hidden } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); }, "Abas atualizadas")} />
+      </Panel></TabsContent>
       <TabsContent value="logs"><Panel title="Registro de ações">
         <SimpleTable empty="Nenhuma ação registrada." rows={logs} cols={[
           { label: "Data", cell: (l) => new Date(l.created_at).toLocaleString("pt-BR") },
@@ -92,4 +97,35 @@ function ClientPage() {
       </Panel></TabsContent>
     </Tabs>
   </>;
+}
+
+/** Sidebar tabs this client keeps. At least one must stay visible. */
+function ClientTabsForm({ hidden, busy, onSave }: { hidden: string[]; busy: boolean; onSave: (hidden: string[]) => void }) {
+  const [off, setOff] = useState<string[]>(hidden);
+  const toggle = (to: string) => setOff((cur) => (cur.includes(to) ? cur.filter((x) => x !== to) : [...cur, to]));
+  const total = PANEL_TABS.length + ACCOUNT_TABS.length;
+  const visible = total - off.length;
+  const changed = off.length !== hidden.length || off.some((to) => !hidden.includes(to));
+  const group = (tabs: readonly { to: string; label: string }[]) => tabs.map((t) => {
+    const id = `client-tab${t.to.replace(/[^a-z0-9]/gi, "-")}`;
+    return <label key={t.to} htmlFor={id} className="flex items-center gap-2 text-sm">
+      <Checkbox id={id} checked={!off.includes(t.to)} onCheckedChange={() => toggle(t.to)} />
+      <span>{t.label}</span>
+    </label>;
+  });
+  return <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave(off); }}>
+    <p className="text-sm text-muted-foreground">Desmarque as abas que este cliente não deve ver no menu.</p>
+    <div className="space-y-2">
+      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Painéis</div>
+      <div className="grid gap-2 sm:grid-cols-2">{group(PANEL_TABS)}</div>
+    </div>
+    <div className="space-y-2">
+      <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Conta</div>
+      <div className="grid gap-2 sm:grid-cols-2">{group(ACCOUNT_TABS)}</div>
+    </div>
+    <div className="flex items-center justify-between gap-3">
+      <p className="text-xs text-muted-foreground">{visible} de {total} abas visíveis.</p>
+      <Button type="submit" disabled={busy || !changed || visible < 1}>Salvar abas</Button>
+    </div>
+  </form>;
 }

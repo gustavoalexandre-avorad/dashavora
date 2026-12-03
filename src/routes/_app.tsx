@@ -8,23 +8,23 @@ import { FiltersProvider, useDataset } from "@/components/app/data";
 import { FiltersBar } from "@/components/app/FiltersBar";
 import { cn } from "@/lib/utils";
 import { ClientSwitcher } from "@/components/app/ClientSwitcher";
+import { isTabHidden, visibleAccountTabs, visibleTabs, type PanelTabPath } from "@/lib/panel-tabs";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
 
-const NAV = [
-  { to: "/dashboard", label: "Visão Geral", icon: LayoutDashboard },
-  { to: "/comercial", label: "Relatórios Comerciais", icon: BarChart3 },
-  { to: "/marketing", label: "Marketing e Aquisição", icon: Megaphone },
-  { to: "/funil-crc", label: "Funil das CRCs", icon: Users },
-  { to: "/equipe", label: "Equipe e Produtividade", icon: Users },
-  { to: "/atividades", label: "Atividades e SLA", icon: Users },
-  { to: "/financeiro", label: "Análises Financeiras", icon: Coins },
-  { to: "/construtor", label: "Construtor de Relatórios", icon: Wrench },
-] as const;
-const NAV2 = [
-  { to: "/conexoes", label: "Conexões Pipedrive", icon: Cable },
-  { to: "/configuracoes", label: "Configurações", icon: Settings },
-] as const;
+const ICONS: Record<PanelTabPath, typeof Users> = {
+  "/dashboard": LayoutDashboard,
+  "/comercial": BarChart3,
+  "/marketing": Megaphone,
+  "/funil-crc": Users,
+  "/equipe": Users,
+  "/atividades": Users,
+  "/financeiro": Coins,
+  "/construtor": Wrench,
+  "/conexoes": Cable,
+  "/configuracoes": Settings,
+};
+const NAV2 = [{ to: "/admin", label: "Administração", icon: ShieldCheck }] as const;
 
 function AppLayout() {
   const { user, loading } = useAuth();
@@ -44,10 +44,20 @@ function Shell() {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const ds = useDataset();
+  const navigate = useNavigate();
   const org = ds.ws.data?.orgs.find((o) => o.id === ds.ws.data?.activeOrgId);
+  const hidden = ds.ws.data?.hiddenTabs;
+  const visible = visibleTabs(hidden).map((n) => ({ ...n, icon: ICONS[n.to] }));
+  const account = visibleAccountTabs(hidden).map((n) => ({ ...n, icon: ICONS[n.to] }));
+  const withdrawn = isTabHidden(pathname, hidden);
+  const firstVisible = [...visible, ...account][0]?.to ?? "/dashboard";
+  // A withdrawn tab is not reachable by typing its address: the user lands on the first tab still available.
+  useEffect(() => {
+    if (withdrawn) navigate({ to: firstVisible, replace: true });
+  }, [withdrawn, firstVisible, navigate]);
   const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin") && ds.data;
   const isAdmin = ds.ws.data?.platformAdmin ?? false;
-  const nav2 = isAdmin ? [{ to: "/admin", label: "Administração", icon: ShieldCheck }, ...NAV2] : NAV2;
+  const nav2 = isAdmin ? [...NAV2, ...account] : account;
 
   const item = (n: { to: string; label: string; icon: typeof Users }) => (
     <Link key={n.to} to={n.to} className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
@@ -64,7 +74,7 @@ function Shell() {
           <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="truncate font-medium">{org?.name ?? "…"}</span>
         </div>}
-        <nav className="mt-4 space-y-0.5">{NAV.map(item)}</nav>
+        <nav className="mt-4 space-y-0.5">{visible.map(item)}</nav>
         <div className="mt-6 px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Conta</div>
         <nav className="mt-1 space-y-0.5">{nav2.map(item)}</nav>
         <div className="mt-auto border-t pt-3">
@@ -77,7 +87,7 @@ function Shell() {
       <div className="min-w-0 flex-1">
         {ds.ws.data?.platformAdmin && <div className="border-b p-2 md:hidden"><ClientSwitcher /></div>}
         <div className="flex gap-1 overflow-x-auto border-b p-2 md:hidden">
-          {[...NAV, ...nav2].map((n) => (
+          {[...visible, ...nav2].map((n) => (
             <Link key={n.to} to={n.to} className={cn("whitespace-nowrap rounded-md px-2.5 py-1 text-xs", pathname === n.to ? "bg-accent text-accent-foreground" : "text-muted-foreground")}>{n.label}</Link>
           ))}
         </div>
@@ -86,7 +96,7 @@ function Shell() {
             <FiltersBar data={ds.data} fetchedAt={ds.data.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} primaryPipelineId={ds.conn?.primary_pipeline_id} />
           </div>
         )}
-        <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-6"><Outlet /></main>
+        <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-6">{withdrawn ? null : <Outlet />}</main>
       </div>
     </div>
   );

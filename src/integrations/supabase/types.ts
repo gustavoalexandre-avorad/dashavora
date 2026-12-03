@@ -225,6 +225,7 @@ export type Database = {
           contact_email: string | null
           created_at: string
           created_by: string
+          hidden_tabs: string[]
           id: string
           max_users: number | null
           name: string
@@ -238,6 +239,7 @@ export type Database = {
           contact_email?: string | null
           created_at?: string
           created_by: string
+          hidden_tabs?: string[]
           id?: string
           max_users?: number | null
           name: string
@@ -250,6 +252,7 @@ export type Database = {
           contact_email?: string | null
           created_at?: string
           created_by?: string
+          hidden_tabs?: string[]
           id?: string
           max_users?: number | null
           name?: string
