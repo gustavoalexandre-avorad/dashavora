@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { CustomFilter, CustomOp } from "@/lib/metrics";
 import type { PipedriveData } from "@/lib/pipedrive.functions";
 import { PERIODS, useFilters } from "./data";
-import { changeCreationPeriod, changePipeline } from "@/lib/filter-state";
+import { changeCreationPeriod, changePipeline, currentMonth } from "@/lib/filter-state";
 
 const ALL = "__all";
 const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -23,16 +23,17 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
   data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
 }) {
   const { filters, setFilters } = useFilters();
-  const periodId = useMemo(() => !filters.from && !filters.to ? ALL : PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
+  const periodId = useMemo(() => !filters.from && !filters.to ? ALL : filters.from === currentMonth().from && filters.to === currentMonth().to ? "month" : PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
   const stages = data.stages.filter((s) => !filters.pipelineId || s.pipelineId === filters.pipelineId).sort((a, b) => a.order - b.order);
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
       <span className="text-xs text-muted-foreground">Data de criação dos negócios</span>
-      <Select value={periodId} onValueChange={(v) => { if (v === ALL) { setFilters(changeCreationPeriod(filters, null)); return; } const p = PERIODS.find((x) => x.id === v); if (p) setFilters(changeCreationPeriod(filters, p.days)); }}>
+      <Select value={periodId} onValueChange={(v) => { if (v === ALL) { setFilters(changeCreationPeriod(filters, null)); return; } if (v === "month") { setFilters({ ...filters, ...currentMonth() }); return; } const p = PERIODS.find((x) => x.id === v); if (p) setFilters(changeCreationPeriod(filters, p.days)); }}>
         <SelectTrigger aria-label="Período de criação" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Todo o histórico</SelectItem>
+          <SelectItem value="month">Este mês</SelectItem>
           {PERIODS.map((p) => <SelectItem key={p.id} value={p.id}>{p.label}</SelectItem>)}
           {periodId === "custom" && <SelectItem value="custom">Personalizado</SelectItem>}
         </SelectContent>

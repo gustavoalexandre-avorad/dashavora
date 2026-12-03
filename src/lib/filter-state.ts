@@ -1,9 +1,14 @@
 import type { Filters } from "./metrics";
 
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Current month: from the 1st to today, in the user's local calendar. */
+export function currentMonth(now = new Date()): { from: string; to: string } {
+  return { from: localDay(new Date(now.getFullYear(), now.getMonth(), 1)), to: localDay(now) };
+}
+
 export function defaultFilters(now = new Date()): Filters {
-  const to = now.toISOString().slice(0, 10);
-  const from = new Date(now.getTime() - 89 * 86400000).toISOString().slice(0, 10);
-  return { from, to };
+  return currentMonth(now);
 }
 
 export function scopedFilters(state: { scope: string; filters: Filters }, scope: string, primaryPipelineId?: number | null): Filters {
