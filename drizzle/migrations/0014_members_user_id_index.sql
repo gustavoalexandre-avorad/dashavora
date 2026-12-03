@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS organization_members_user_id_idx ON public.organization_members(user_id);

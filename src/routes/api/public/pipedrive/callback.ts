@@ -8,6 +8,7 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
         const url = new URL(request.url);
         let returnOrigin = url.origin;
         const back = (q: string) => Response.redirect(`${returnOrigin}/conexoes?${q}`, 302);
+        try {
         const code = url.searchParams.get("code");
         const state = url.searchParams.get("state");
         if (url.searchParams.get("error")) return back("erro=autorizacao_negada");
@@ -15,7 +16,11 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         // The state was created by an authenticated user; it is single-use and expires after 15 minutes.
-        const { data: st } = await supabaseAdmin.from("oauth_states").delete().eq("state", state).select().maybeSingle();
+        const { data: st, error: stateError } = await supabaseAdmin.from("oauth_states").delete().eq("state", state).select().maybeSingle();
+        if (stateError) {
+          console.error("Pipedrive callback state lookup failed", stateError.code);
+          return back("erro=estado_expirado");
+        }
         if (st?.return_origin && /^https:\/\/[a-z0-9.-]+\.lovable\.app$|^http:\/\/localhost(:\d+)?$/.test(st.return_origin)) returnOrigin = st.return_origin;
         if (!st || Date.now() - new Date(st.created_at).getTime() > 15 * 60 * 1000) return back("erro=estado_expirado");
         const { data: role, error: roleError } = await supabaseAdmin.rpc("org_role_of", { _org: st.organization_id, _user: st.user_id });
@@ -45,7 +50,11 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
           if (preferenceError) throw preferenceError;
           return back(`conectado=${conn.id}`);
         } catch (e) {
-          console.error("Pipedrive callback failed", e);
+          console.error("Pipedrive callback failed", e instanceof Error ? e.message : "unknown");
+          return back("erro=troca_de_token");
+        }
+        } catch (e) {
+          console.error("Pipedrive callback error", e instanceof Error ? e.message : "unknown");
           return back("erro=troca_de_token");
         }
       },
