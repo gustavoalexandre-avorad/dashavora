@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/app/Logo";
 import brandBackground from "@/assets/avora-background.png.asset.json";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -33,7 +34,7 @@ function LoginPage() {
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleFlight();
   const [sent, setSent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,10 +45,9 @@ function LoginPage() {
     }
   }, [user, navigate]);
 
-  async function submit(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    try {
+    void run(async () => { try {
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -58,9 +58,7 @@ function LoginPage() {
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Não foi possível continuar");
-    } finally {
-      setBusy(false);
-    }
+    } });
   }
 
   return (

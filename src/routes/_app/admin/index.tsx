@@ -12,6 +12,7 @@ import { PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { ClientForm, emptyClient } from "@/components/app/ClientForm";
 import { adminOverview, adminSaveClient } from "@/lib/admin.functions";
 import { useAuth } from "@/hooks/useAuth";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export const Route = createFileRoute("/_app/admin/")({
   head: () => ({ meta: [{ title: "Administração da Plataforma — Dash Ávora" }, { name: "description", content: "Clientes, usuários e acessos da plataforma." }, { property: "og:title", content: "Administração da Plataforma — Dash Ávora" }, { property: "og:description", content: "Clientes, usuários e acessos da plataforma." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -30,7 +31,8 @@ function AdminPage() {
   const overview = useServerFn(adminOverview), save = useServerFn(adminSaveClient);
   const q = useQuery({ queryKey: ["admin", "overview", user?.id, page, deferredSearch], queryFn: () => overview({ data: { page, search: deferredSearch } }), enabled: !!user });
   const qc = useQueryClient(), navigate = useNavigate();
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { busy, run } = useSingleFlight();
   if (q.error) return <><PageHeader title="Administração da Plataforma" /><p role="alert" className="text-sm text-destructive">{q.error.message}</p></>;
   const t = q.data?.totals;
   const clients = q.data?.clients ?? [];
@@ -53,11 +55,10 @@ function AdminPage() {
       <div className="mt-3 flex gap-2"><Button variant="outline" disabled={!page || q.isFetching} onClick={() => setPage(page - 1)}>Anterior</Button><Button variant="outline" disabled={!q.data?.hasMore || q.isFetching} onClick={() => setPage(page + 1)}>Próxima</Button><span className="self-center text-xs text-muted-foreground">Página {page + 1}</span></div>
     </Panel>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-w-2xl"><DialogHeader><DialogTitle>Novo Cliente</DialogTitle></DialogHeader>
-      <ClientForm initial={emptyClient} busy={busy} submitLabel="Salvar e adicionar administrador" onSubmit={async (v) => {
-        setBusy(true);
+      <ClientForm initial={emptyClient} busy={busy} submitLabel="Salvar e adicionar administrador" onSubmit={(v) => void run(async () => {
         try { const r = await save({ data: v }); await qc.invalidateQueries({ queryKey: ["admin"] }); setOpen(false); toast.success("Cliente criado. Agora adicione o primeiro administrador."); await navigate({ to: "/admin/clientes/$id", params: { id: r.id } }); }
-        catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
-      }} />
+        catch (e) { toast.error((e as Error).message); }
+      })} />
     </DialogContent></Dialog>
   </>;
 }

@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { listMembers, addMember, updateMemberAccess, changeMember } from "@/lib/members.functions";
 import { canChangeMember } from "@/lib/access-policy";
 import { useAuth } from "@/hooks/useAuth";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 import { Panel, SimpleTable } from "./ui";
 import { AccessLink, ROLE_LABELS, lastAccess } from "./access-ui";
 
@@ -19,13 +20,14 @@ export function MembersPanel({ organizationId, role }: { organizationId: string;
   const qc = useQueryClient();
   const list = useServerFn(listMembers), add = useServerFn(addMember), access = useServerFn(updateMemberAccess), change = useServerFn(changeMember);
   const result = useQuery({ queryKey: ["members", organizationId, user?.id, page], queryFn: () => list({ data: { organizationId, page } }), enabled: !!user });
-  const [email, setEmail] = useState(""), [name, setName] = useState(""), [profile, setProfile] = useState<"operator" | "manager">("operator"), [url, setUrl] = useState(""), [busy, setBusy] = useState(false);
-  async function run(action: () => Promise<unknown>) { setBusy(true); try { await action(); await qc.invalidateQueries({ queryKey: ["members", organizationId] }); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }
+  const [email, setEmail] = useState(""), [name, setName] = useState(""), [profile, setProfile] = useState<"operator" | "manager">("operator"), [url, setUrl] = useState("");
+  const { busy, run: once } = useSingleFlight();
+  function run(action: () => Promise<unknown>) { return once(async () => { try { await action(); await qc.invalidateQueries({ queryKey: ["members", organizationId] }); } catch (e) { toast.error((e as Error).message); } }); }
   return <Panel title="Usuários e acessos">
     {result.error && <p role="alert" className="text-sm text-destructive">{result.error.message}</p>}
-    <SimpleTable empty="Nenhum usuário." rows={result.data?.members ?? []} cols={[
+    <SimpleTable empty={result.isLoading ? "Carregando…" : "Nenhum usuário."} rows={result.data?.members ?? []} cols={[
       { label: "Usuário", cell: (m) => <div><div className="font-medium">{m.full_name ?? m.email}</div><div className="text-xs text-muted-foreground">{m.email}</div></div> },
-      { label: "Nível", cell: (m) => role === "owner" && canChangeMember(role, m.role, m.user_id === user?.id) ? <Select value={m.role} onValueChange={(v) => run(() => change({ data: { organizationId, userId: m.user_id, role: v as "operator" | "manager" } }))}><SelectTrigger aria-label={`Nível de ${m.email}`} className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="operator">Usuário</SelectItem><SelectItem value="manager">Gerente</SelectItem></SelectContent></Select> : ROLE_LABELS[m.role] },
+      { label: "Nível", cell: (m) => role === "owner" && canChangeMember(role, m.role, m.user_id === user?.id) ? <Select value={m.role} disabled={busy} onValueChange={(v) => run(() => change({ data: { organizationId, userId: m.user_id, role: v as "operator" | "manager" } }))}><SelectTrigger aria-label={`Nível de ${m.email}`} className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="operator">Usuário</SelectItem><SelectItem value="manager">Gerente</SelectItem></SelectContent></Select> : ROLE_LABELS[m.role] },
       { label: "Status", cell: (m) => <Badge variant={m.status === "active" ? "secondary" : "destructive"}>{m.status === "active" ? "Ativo" : "Desativado"}</Badge> },
       { label: "Último acesso", cell: (m) => lastAccess(m.last_sign_in_at) },
       { label: "", cell: (m) => canChangeMember(role, m.role, m.user_id === user?.id) && <div className="flex justify-end gap-1">

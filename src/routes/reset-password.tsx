@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Logo } from "@/components/app/Logo";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -24,15 +25,18 @@ export const Route = createFileRoute("/reset-password")({
 function ResetPassword() {
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
-  async function submit(e: React.FormEvent) {
+  const { busy, run } = useSingleFlight();
+  function submit(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Senha atualizada");
-    navigate({ to: "/dashboard" });
+    void run(async () => {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success("Senha atualizada");
+      await navigate({ to: "/dashboard" });
+    });
   }
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-8 p-6">
@@ -43,7 +47,7 @@ function ResetPassword() {
           <Label htmlFor="pw">Senha</Label>
           <Input id="pw" type="password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <Button className="w-full" type="submit">Salvar</Button>
+        <Button className="w-full" type="submit" disabled={busy}>Salvar</Button>
       </form>
     </div>
   );

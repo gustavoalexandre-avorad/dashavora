@@ -15,6 +15,7 @@ import { AccessLink, ROLE_LABELS, lastAccess } from "@/components/app/access-ui"
 import { adminAddUser, adminDeleteClient, adminGetClient, adminSaveClient, adminSetClientStatus, adminUpdateUser } from "@/lib/admin.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { setActive } from "@/lib/pipedrive.functions";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export const Route = createFileRoute("/_app/admin/clientes/$id")({
   head: () => ({ meta: [{ title: "Cliente — Administração Dash Ávora" }, { name: "description", content: "Dados, usuários e acessos do cliente." }, { property: "og:title", content: "Cliente — Administração Dash Ávora" }, { property: "og:description", content: "Dados, usuários e acessos do cliente." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -32,9 +33,10 @@ function ClientPage() {
   const q = useQuery({ queryKey: ["admin", "client", id, user?.id, memberPage], queryFn: () => get({ data: { id, page: memberPage } }), enabled: !!user });
   const qc = useQueryClient(), navigate = useNavigate();
   const activate = useServerFn(setActive);
-  const [busy, setBusy] = useState(false), [url, setUrl] = useState("");
+  const { busy, run: once } = useSingleFlight();
+  const [url, setUrl] = useState("");
   const [email, setEmail] = useState(""), [name, setName] = useState(""), [role, setRole] = useState<Role>("owner");
-  async function run(action: () => Promise<unknown>, ok?: string) { setBusy(true); try { await action(); await qc.invalidateQueries({ queryKey: ["admin"] }); if (ok) toast.success(ok); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }
+  function run(action: () => Promise<unknown>, ok?: string) { return once(async () => { try { await action(); await qc.invalidateQueries({ queryKey: ["admin"] }); if (ok) toast.success(ok); } catch (e) { toast.error((e as Error).message); } }); }
   if (q.error) return <p role="alert" className="text-sm text-destructive">{q.error.message}</p>;
   if (!q.data) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   const { client, members, logs } = q.data;

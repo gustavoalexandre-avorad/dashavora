@@ -13,6 +13,7 @@ import { useWorkspace } from "@/components/app/data";
 import { useAuth } from "@/hooks/useAuth";
 import { disconnectPipedrive, getPipedriveMetadata, setActive, startPipedriveOAuth, updateConnectionMapping } from "@/lib/pipedrive.functions";
 import { enableWebhook } from "@/lib/webhook.functions";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export const Route = createFileRoute("/_app/conexoes")({
   validateSearch: z.object({ conectado: z.string().optional(), erro: z.string().optional() }),
@@ -38,6 +39,7 @@ function Page() {
   const remove = useServerFn(disconnectPipedrive);
   const activate = useServerFn(setActive);
   const enableEvents = useServerFn(enableWebhook);
+  const { busy, run } = useSingleFlight();
   const conn = ws.data?.activeConnection ?? null;
   const { user } = useAuth();
   const readMetadata = useServerFn(getPipedriveMetadata);
@@ -61,30 +63,26 @@ function Page() {
     }
   }, [search.conectado, search.erro, qc, navigate]);
 
-  async function connect() {
-    try {
+  const connect = () => run(async () => { try {
       const organizationId = ws.data?.activeOrgId;
       if (!organizationId) throw new Error("Selecione uma clínica.");
       const { url } = await start({ data: { organizationId } });
       window.location.href = url;
     } catch (e) {
       toast.error((e as Error).message);
-    }
-  }
-  async function save(patch: Parameters<typeof update>[0]["data"]) {
-    try {
+    } });
+  const save = (patch: Parameters<typeof update>[0]["data"]) => run(async () => { try {
       await update({ data: patch });
       await qc.invalidateQueries({ queryKey: ["workspace"] });
       toast.success("Mapeamento salvo");
-    } catch (e) { toast.error((e as Error).message); }
-  }
+    } catch (e) { toast.error((e as Error).message); } });
 
   const stagesOf = (pid?: number | null) => (pd.data?.stages ?? []).filter((s) => !pid || s.pipelineId === pid).sort((a, b) => a.pipelineId - b.pipelineId || a.order - b.order);
 
   return (
     <>
       <PageHeader title="Conexões Pipedrive" description="Autorização oficial via OAuth. Nenhuma chave de API é solicitada." actions={
-        canManage && ws.data?.appConfigured ? <Button onClick={connect}>{conn ? "Conectar outra conta" : "Conectar Pipedrive"}</Button> : undefined
+        canManage && ws.data?.appConfigured ? <Button onClick={connect} disabled={busy}>{conn ? "Conectar outra conta" : "Conectar Pipedrive"}</Button> : undefined
       } />
 
       {ws.data && !ws.data.appConfigured && (
@@ -103,11 +101,11 @@ function Page() {
         <Panel key={c.id} title={c.company_name ?? "Conta Pipedrive"} action={
           <div className="flex items-center gap-2">
             {c.id === conn?.id ? <Badge variant="secondary"><CheckCircle2 className="mr-1 h-3 w-3" />Ativa</Badge> :
-              <Button size="sm" variant="outline" onClick={async () => { await activate({ data: { connectionId: c.id } }); qc.invalidateQueries({ queryKey: ["workspace"] }); }}>Usar esta</Button>}
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => run(async () => { try { await activate({ data: { connectionId: c.id } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); } catch (e) { toast.error((e as Error).message); } })}>Usar esta</Button>}
             {ws.data?.role === "owner" && (
-              <Button size="sm" variant="ghost" onClick={async () => {
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => {
                 if (!confirm("Remover esta conexão?")) return;
-                try { await remove({ data: { connectionId: c.id } }); qc.invalidateQueries({ queryKey: ["workspace"] }); } catch (e) { toast.error((e as Error).message); }
+                void run(async () => { try { await remove({ data: { connectionId: c.id } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); } catch (e) { toast.error((e as Error).message); } });
               }}>Remover</Button>
             )}
           </div>
@@ -118,7 +116,7 @@ function Page() {
             <div><dt className="text-xs text-muted-foreground">Conectado em</dt><dd>{new Date(c.created_at).toLocaleDateString("pt-BR")}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Última leitura</dt><dd>{c.last_synced_at ? new Date(c.last_synced_at).toLocaleString("pt-BR") : "—"}</dd></div>
           </dl>
-          {canManage && <div className="mt-4"><Button size="sm" variant="outline" disabled={!!c.webhook_id} onClick={async () => { try { await enableEvents({ data: { connectionId: c.id } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); toast.success("Coleta de eventos futuros ativada"); } catch (e) { toast.error((e as Error).message); } }}>{c.webhook_id ? "Eventos futuros ativados" : "Ativar eventos futuros"}</Button></div>}
+          {canManage && <div className="mt-4"><Button size="sm" variant="outline" disabled={busy || !!c.webhook_id} onClick={() => run(async () => { try { await enableEvents({ data: { connectionId: c.id } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); toast.success("Coleta de eventos futuros ativada"); } catch (e) { toast.error((e as Error).message); } })}>{c.webhook_id ? "Eventos futuros ativados" : "Ativar eventos futuros"}</Button></div>}
         </Panel>
       ))}
 

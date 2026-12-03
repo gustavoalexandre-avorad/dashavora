@@ -51,6 +51,7 @@ import { listReports, saveReport, deleteReport } from "@/lib/reports.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useDataset, useFilters, dealUrl } from "./data";
 import { HBar, SimpleTable, ExtLink, Panel } from "./ui";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export function DealDetails({
   deals,
@@ -152,7 +153,7 @@ export function ReportExplorer({
   const [name, setName] = useState("Meu relatório");
   const [shared, setShared] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleFlight();
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<{ title: string; deals: Deal[] } | null>(null);
   const [search, setSearch] = useState("");
@@ -273,9 +274,8 @@ export function ReportExplorer({
       filters.wonTo ?? "",
     ],
   ];
-  const doSave = async () => {
+  const doSave = () => run(async () => {
     if (!org || !connection) return;
-    setBusy(true);
     setError("");
     try {
       const r = await save({
@@ -293,10 +293,8 @@ export function ReportExplorer({
       await qc.invalidateQueries({ queryKey: ["reports"] });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível salvar");
-    } finally {
-      setBusy(false);
     }
-  };
+  });
   const chart = display.map((r) => ({ name: r.label, value: r.values[config.metric] }));
   return (
     <div className="space-y-5">
@@ -679,15 +677,16 @@ export function ReportExplorer({
                       size="icon"
                       variant="ghost"
                       aria-label={`Excluir ${r.name}`}
-                      onClick={async () => {
+                      disabled={busy}
+                      onClick={() => {
                         if (!confirm(`Excluir "${r.name}"?`)) return;
-                        try {
+                        void run(async () => { try {
                           await remove({ data: { id: r.id } });
                           if (id === r.id) setId(undefined);
                           await qc.invalidateQueries({ queryKey: ["reports"] });
                         } catch (e) {
-                          setError(String(e));
-                        }
+                          setError(e instanceof Error ? e.message : "Não foi possível excluir");
+                        } });
                       }}
                     >
                       <Trash2 className="h-4 w-4" />

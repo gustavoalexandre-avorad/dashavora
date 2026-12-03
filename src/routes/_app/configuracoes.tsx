@@ -7,6 +7,8 @@ import { useWorkspace } from "@/components/app/data";
 import { useAuth } from "@/hooks/useAuth";
 import { setActive } from "@/lib/pipedrive.functions";
 import { MembersPanel } from "@/components/app/MembersPanel";
+import { toast } from "sonner";
+import { useSingleFlight } from "@/hooks/use-single-flight";
 
 export const Route = createFileRoute("/_app/configuracoes")({
   head: () => ({ meta: [{ title: "Configurações — Dash Ávora" }, { name: "description", content: "Conta, clínica e preferências." }, { property: "og:title", content: "Configurações — Dash Ávora" }, { property: "og:description", content: "Conta, clínica e preferências." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -20,6 +22,7 @@ function Page() {
   const ws = useWorkspace();
   const qc = useQueryClient();
   const activate = useServerFn(setActive);
+  const { busy, run } = useSingleFlight();
   return (
     <>
       <PageHeader title="Configurações" />
@@ -30,7 +33,7 @@ function Page() {
         </dl>
       </Panel>
       <Panel title="Clínica ativa">
-        <Select value={ws.data?.activeOrgId ?? ""} onValueChange={async (v) => { await activate({ data: { organizationId: v, connectionId: null } }); qc.invalidateQueries({ queryKey: ["workspace"] }); }}>
+        <Select value={ws.data?.activeOrgId ?? ""} disabled={busy} onValueChange={(v) => void run(async () => { try { await activate({ data: { organizationId: v, connectionId: null } }); await qc.invalidateQueries({ queryKey: ["workspace"] }); } catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível trocar a clínica."); } })}>
           <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
           <SelectContent>{ws.data?.orgs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}{o.role ? ` · ${ROLE[o.role]}` : ""}</SelectItem>)}</SelectContent>
         </Select>
