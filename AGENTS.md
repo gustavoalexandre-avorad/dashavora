@@ -47,7 +47,6 @@ use the editor.
 - Full deal and activity reads use ten update-time ranges with unbounded ends and independent cursors, capped at ten requests per read; publish only after all ranges complete. Why: parallelize complete history within the user's requested bound.
 - Connection mapping reads authorized metadata only, not deals. Why: configuring stages and fields must not wait for CRM history.
 - Current stage occupancy is distinct from historical funnel conversion; only timestamped transition evidence may drive historical stage metrics.
-- Full datasets use authenticated JSON Response server functions to avoid serialization ceilings without truncation.
 - Invitations store hashed one-use tokens and verify confirmed recipient email atomically; membership roles never come from user metadata.
 - Prospective webhooks require connection-bound HMAC-derived Basic authentication and matching provider host/webhook ID; store only event evidence, not CRM replicas.
 - Configurable reports use a shared browser-safe aggregation engine with ID-based dimensions; matrices recompute unique totals and export raw values. Why: avoid homonym collisions, overlapping group totals, and inconsistent ratios.
@@ -61,5 +60,4 @@ use the editor.
 - Membership changes go only through audited server functions (`admin_audit_logs`); there is no direct client write policy on organization_members. Why: prevent tenant/role self-escalation.
 - Last full dataset per user+connection in IndexedDB (`dataset-store.ts`, 7 days), purged on identity change; parallel reads stay at 10. Why: instant reopen, Pipedrive burst limits.
 - No device cache: read this month first, then full data sequentially. Why: fast first screen without sharing request limits.
-- Calendar dates shown or filtered use `localDay` (browser local calendar), never `toISOString().slice(0,10)`. Why: UTC shifts the day after 21h in São Paulo.
-- Deleting a client deletes the organization first and only then re-syncs account bans. Why: a failed deletion must not leave a client without users.
+- Dates use `localDay`, never `toISOString().slice(0,10)` (UTC shifts the day after 21h BRT); client deletion deletes first, then re-syncs bans.
