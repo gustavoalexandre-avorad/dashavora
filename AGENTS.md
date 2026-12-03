@@ -61,3 +61,5 @@ use the editor.
 - Membership changes go only through audited server functions (`admin_audit_logs`); there is no direct client write policy on organization_members. Why: prevent tenant/role self-escalation.
 - Last full dataset per user+connection in IndexedDB (`dataset-store.ts`, 7 days), purged on identity change; parallel reads stay at 10. Why: instant reopen, Pipedrive burst limits.
 - No device cache: read this month first, then full data sequentially. Why: fast first screen without sharing request limits.
+- Calendar dates shown or filtered use `localDay` (browser local calendar), never `toISOString().slice(0,10)`. Why: UTC shifts the day after 21h in São Paulo.
+- Deleting a client deletes the organization first and only then re-syncs account bans. Why: a failed deletion must not leave a client without users.

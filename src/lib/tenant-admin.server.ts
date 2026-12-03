@@ -24,7 +24,7 @@ export async function accessLink(admin: Admin, email: string, origin: string) {
 export async function provisionMember(admin: Admin, input: { actorId: string; organizationId: string; email: string; fullName: string; role: ClinicRole; origin: string }) {
   const email = input.email.toLowerCase().trim();
   const [{ data: org, error: orgError }, { count, error: countError }] = await Promise.all([
-    admin.from("organizations").select("max_users,status").eq("id", input.organizationId).single(),
+    admin.from("organizations").select("max_users,status").eq("id", input.organizationId).maybeSingle(),
     admin.from("organization_members").select("user_id", { count: "exact", head: true }).eq("organization_id", input.organizationId),
   ]);
   if (orgError || !org || org.status !== "active") throw new Error("Cliente indisponível.");

@@ -20,7 +20,7 @@ export const getActivities = createServerFn({ method: "GET" })
       .from("pipedrive_connections")
       .select("id,api_domain,organization_id")
       .eq("id", data.connectionId)
-      .single();
+      .maybeSingle();
     if (r.error || !r.data?.api_domain) throw new Error("Conexão não autorizada");
     const { getAccess, pdGet } = await import("./pipedrive.server");
     const { activityCache } = await import("./activities.server");

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { DealDetails } from "./ReportExplorer";
 import { brl, groupBy, num, pct, type Deal, type Filters } from "@/lib/metrics";
 import { KpiCard, Panel, SimpleTable } from "./ui";
+import { localDay } from "@/lib/filter-state";
 
 export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[]; filters: Filters; fetchedAt: string }) {
   const [grouping, setGrouping] = useState<"week" | "month" | "quarter">("month");
@@ -20,7 +21,7 @@ export function StrategicReports({ deals, filters, fetchedAt }: { deals: Deal[];
     const start = `${r.month}-01`;
     const end = new Date(`${start}T00:00:00Z`); end.setUTCMonth(end.getUTCMonth() + 1); end.setUTCDate(0);
     const last = end.toISOString().slice(0, 10);
-    return start >= (filters.from ?? "") && last <= (filters.to ?? "") && last < now.toISOString().slice(0, 10);
+    return start >= (filters.from ?? "") && last <= (filters.to ?? "") && last < localDay(now);
   }), [months, filters.from, filters.to, now]);
   const points = complete.flatMap((r, x) => { const y = r[metric]; return y === null ? [] : [{ x, y }]; });
   const fit = regression(points, minimum);

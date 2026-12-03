@@ -57,9 +57,10 @@ export const adminSaveClient = createServerFn({ method: "POST" }).middleware([re
   const { id: orgId, ...fields } = data;
   const row = { ...fields, responsible_name: fields.responsible_name || null, contact_email: fields.contact_email || null, phone: fields.phone || null };
   const result = orgId
-    ? await admin.from("organizations").update(row).eq("id", orgId).select("id").single()
+    ? await admin.from("organizations").update(row).eq("id", orgId).select("id").maybeSingle()
     : await admin.from("organizations").insert({ ...row, created_by: context.userId }).select("id").single();
   if (result.error) throw new Error(result.error.code === "23505" ? "Identificador já usado por outro cliente." : result.error.message);
+  if (!result.data) throw new Error("Cliente não encontrado.");
   await audit(admin, { actor_id: context.userId, organization_id: result.data.id, action: orgId ? "client.updated" : "client.created", details: { name: data.name, status: data.status } });
   return { id: result.data.id };
 });
@@ -75,13 +76,20 @@ export const adminSetClientStatus = createServerFn({ method: "POST" }).middlewar
 
 export const adminDeleteClient = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id })).handler(async ({ context, data }) => {
   const admin = await requireAdmin(context);
-  const { audit, removeMember } = await import("./tenant-admin.server");
-  const { data: members } = await admin.from("organization_members").select("user_id").eq("organization_id", data.id);
-  const { data: org } = await admin.from("organizations").select("name").eq("id", data.id).maybeSingle();
-  for (const m of members ?? []) await removeMember(admin, data.id, m.user_id, context.userId);
+  const { audit, syncBan } = await import("./tenant-admin.server");
+  const [membersR, orgR] = await Promise.all([
+    admin.from("organization_members").select("user_id").eq("organization_id", data.id),
+    admin.from("organizations").select("name").eq("id", data.id).maybeSingle(),
+  ]);
+  if (membersR.error) throw membersR.error;
+  if (orgR.error) throw orgR.error;
+  if (!orgR.data) throw new Error("Cliente não encontrado.");
+  // Delete the client first; accounts are only blocked after the deletion succeeded.
   const { error } = await context.supabase.rpc("admin_delete_organization", { _org: data.id });
   if (error) throw error;
-  await audit(admin, { actor_id: context.userId, action: "client.deleted", details: { id: data.id, name: org?.name ?? null } });
+  const userIds = (membersR.data ?? []).map((m) => m.user_id);
+  await audit(admin, { actor_id: context.userId, action: "client.deleted", details: { id: data.id, name: orgR.data.name, removed_users: userIds.length } });
+  for (const userId of userIds) await syncBan(admin, userId);
   return { ok: true };
 });
 

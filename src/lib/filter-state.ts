@@ -1,6 +1,6 @@
 import type { Filters } from "./metrics";
 
-const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Current month: from the 1st to today, in the user's local calendar. */
 export function currentMonth(now = new Date()): { from: string; to: string } {
@@ -25,7 +25,7 @@ export function changeCreationPeriod(filters: Filters, days: number | null, now 
   if (days === null) return remaining;
   return {
     ...remaining,
-    from: new Date(now.getTime() - (days - 1) * 86400000).toISOString().slice(0, 10),
-    to: now.toISOString().slice(0, 10),
+    from: localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1))),
+    to: localDay(now),
   };
 }

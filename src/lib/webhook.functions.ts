@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 export const enableWebhook = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ connectionId: z.string().uuid() })).handler(async ({ context, data }) => {
-  const { data: conn } = await context.supabase.from("pipedrive_connections").select("*").eq("id", data.connectionId).maybeSingle();
+  const { data: conn } = await context.supabase.from("pipedrive_connections").select("id,organization_id,api_domain,webhook_id").eq("id", data.connectionId).maybeSingle();
   if (!conn?.api_domain) throw new Error("Conexão indisponível.");
   const { data: role } = await context.supabase.rpc("org_role_of", { _org: conn.organization_id, _user: context.userId });
   if (role !== "owner" && role !== "manager") throw new Error("Somente gestores podem ativar eventos.");

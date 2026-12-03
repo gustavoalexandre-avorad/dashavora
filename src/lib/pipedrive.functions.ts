@@ -167,7 +167,7 @@ export const getPipedriveData = createServerFn({ method: "GET" })
   .inputValidator(z.object({ connectionId: z.string().uuid(), force: z.boolean().optional(), since: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional() }))
   .handler(async ({ context, data }): Promise<Response> => {
     // RLS confirms the caller belongs to the connection's organization.
-    const { data: conn } = await context.supabase.from("pipedrive_connections").select("*").eq("id", data.connectionId).maybeSingle();
+    const { data: conn } = await context.supabase.from("pipedrive_connections").select("id,organization_id,api_domain,company_domain").eq("id", data.connectionId).maybeSingle();
     if (!conn || !conn.api_domain) throw new Error("Conexão não encontrada ou sem permissão.");
     const apiDomain = conn.api_domain;
     const { getAccess, pdGet, datasetCache } = await import("./pipedrive.server");

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Tables } from "@/integrations/supabase/types";
 import { canShareReport } from "./report-policy";
 import { reportSchema } from "./report-engine";
 const scope = z.object({ organizationId: z.string().uuid(), connectionId: z.string().uuid() });
@@ -8,14 +9,22 @@ export const listReports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(scope)
   .handler(async ({ context, data }) => {
-    const r = await context.supabase
-      .from("analytics_reports")
-      .select("*")
-      .eq("organization_id", data.organizationId)
-      .eq("connection_id", data.connectionId)
-      .order("updated_at", { ascending: false });
-    if (r.error) throw new Error(r.error.message);
-    return r.data;
+    const PAGE = 1000;
+    const rows: Tables<"analytics_reports">[] = [];
+    // Read every page; a single request is capped at 1000 rows.
+    for (let start = 0; ; start += PAGE) {
+      const r = await context.supabase
+        .from("analytics_reports")
+        .select("id,organization_id,connection_id,user_id,name,config,shared,on_dashboard,created_at,updated_at")
+        .eq("organization_id", data.organizationId)
+        .eq("connection_id", data.connectionId)
+        .order("updated_at", { ascending: false })
+        .order("id")
+        .range(start, start + PAGE - 1);
+      if (r.error) throw new Error(r.error.message);
+      rows.push(...r.data);
+      if (r.data.length < PAGE) return rows;
+    }
   });
 export const saveReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -34,7 +43,7 @@ export const saveReport = createServerFn({ method: "POST" })
       .select("role")
       .eq("organization_id", data.organizationId)
       .eq("user_id", context.userId)
-      .single();
+      .maybeSingle();
     if (membership.error || !membership.data) throw new Error("Clínica não autorizada");
     if (data.shared && !canShareReport(membership.data.role))
       throw new Error("Somente gestores podem compartilhar relatórios");
@@ -55,9 +64,10 @@ export const saveReport = createServerFn({ method: "POST" })
           .eq("id", data.id)
           .eq("user_id", context.userId)
           .select("id")
-          .single()
+          .maybeSingle()
       : await context.supabase.from("analytics_reports").insert(row).select("id").single();
     if (r.error) throw new Error(r.error.message);
+    if (!r.data) throw new Error("Relatório não encontrado ou sem permissão.");
     return r.data;
   });
 export const deleteReport = createServerFn({ method: "POST" })
@@ -70,7 +80,8 @@ export const deleteReport = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .eq("user_id", context.userId)
       .select("id")
-      .single();
+      .maybeSingle();
     if (r.error) throw new Error(r.error.message);
+    if (!r.data) throw new Error("Relatório não encontrado ou sem permissão.");
     return { ok: true };
   });

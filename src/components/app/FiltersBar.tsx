@@ -8,10 +8,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { CustomFilter, CustomOp } from "@/lib/metrics";
 import type { PipedriveData } from "@/lib/pipedrive.functions";
 import { PERIODS, useFilters } from "./data";
-import { changeCreationPeriod, changePipeline, currentMonth } from "@/lib/filter-state";
+import { changeCreationPeriod, changePipeline, currentMonth, localDay } from "@/lib/filter-state";
 
 const ALL = "__all";
-const daysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const daysAgo = (n: number) => { const d = new Date(); return localDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n)); };
 
 function opsFor(type: string): { op: CustomOp; label: string }[] {
   if (["enum", "set", "user"].includes(type)) return [{ op: "in", label: "é um de" }];
@@ -86,7 +86,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
       {(filters.custom ?? []).map((c, i) => {
         const f = data.fields.find((x) => x.key === c.key);
         return (
-          <span key={i} className="inline-flex h-8 items-center gap-1 rounded-md border bg-accent px-2 text-xs text-accent-foreground">
+          <span key={`${c.key}:${c.op}:${Array.isArray(c.value) ? c.value.join("|") : String(c.value)}`} className="inline-flex h-8 items-center gap-1 rounded-md border bg-accent px-2 text-xs text-accent-foreground">
             {f?.name}: {Array.isArray(c.value) ? c.value.join(", ") : String(c.value)}
              <Button size="icon" variant="ghost" className="h-5 w-5" aria-label="Remover filtro" onClick={() => setFilters({ ...filters, custom: (filters.custom ?? []).filter((_, j) => j !== i) })}><X className="h-3 w-3" /></Button>
           </span>

@@ -80,8 +80,9 @@ async function readAccess(connectionId: string, apiDomain: string) {
     if (error) throw error;
     if (!data) throw new Error("Conexão sem autorização. Reconecte o Pipedrive.");
     if (new Date(data.expires_at).getTime() > Date.now()) {
-      const { data: connection, error: connectionError } = await db.from("pipedrive_connections").select("api_domain").eq("id", connectionId).single();
+      const { data: connection, error: connectionError } = await db.from("pipedrive_connections").select("api_domain").eq("id", connectionId).maybeSingle();
       if (connectionError) throw connectionError;
+      if (!connection) throw new Error("Conexão não encontrada.");
       const domain = connection.api_domain ?? apiDomain;
       pipedriveUrl(domain, "/users/me");
       return { token: await decrypt(data.access_token_enc), apiDomain: domain };
@@ -91,8 +92,9 @@ async function readAccess(connectionId: string, apiDomain: string) {
     if (acquired.error) throw acquired.error;
     if (!acquired.data) { await new Promise((resolve) => setTimeout(resolve, 500)); continue; }
     // Reread after acquiring the database lease; no competing isolate may refresh.
-    const latest = await db.from("pipedrive_tokens").select("refresh_token_enc").eq("connection_id", connectionId).single();
+    const latest = await db.from("pipedrive_tokens").select("refresh_token_enc").eq("connection_id", connectionId).maybeSingle();
     if (latest.error) throw latest.error;
+    if (!latest.data) throw new Error("Conexão sem autorização. Reconecte o Pipedrive.");
     const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: await decrypt(latest.data.refresh_token_enc) });
     // Update provider identity before publishing a fresh credential.
     const updated = await db.from("pipedrive_connections").update({ api_domain: t.api_domain }).eq("id", connectionId);
