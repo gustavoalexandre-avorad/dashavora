@@ -107,7 +107,7 @@ function LoginPage() {
         <p className="text-xs text-muted-foreground">Dados tratados conforme a LGPD.</p>
       </div>
       <div className="relative hidden overflow-hidden border-l bg-sidebar lg:block">
-        <img src={brandBackground.url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={brandBackground.url} alt="" width={960} height={1080} decoding="async" fetchPriority="low" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-x-0 bottom-0 bg-sidebar/90 p-12 text-sidebar-foreground">
           <p className="text-3xl font-semibold">Dash Ávora</p>
           <p className="mt-2 text-sm text-sidebar-foreground/80">Inteligência comercial para clínicas.</p>

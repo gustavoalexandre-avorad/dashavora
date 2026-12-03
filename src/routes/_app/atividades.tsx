@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { num, pct } from "@/lib/metrics";
 import { exportReport } from "@/lib/report-engine";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 export const Route = createFileRoute("/_app/atividades")({
   head: () => ({
     meta: [
@@ -44,6 +45,7 @@ function Activities() {
   const conn = ds.conn?.id;
   const [page, setPage] = useState(0),
     [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   type ActivityData = { activities: Activity[]; fetchedAt: string };
   const userId = user?.id;
   // Last complete read kept on this device: shown at once while the live read refreshes it.
@@ -73,7 +75,7 @@ function Activities() {
     const ids = new Set(ds.deals.map((d) => d.id));
     return (q.data?.activities ?? []).filter((a) => a.dealId !== null && ids.has(a.dealId));
   }, [ds.deals, q.data?.activities]);
-  const items = useMemo(() => all.filter((a) => (!ds.filters.ownerId || a.ownerId === ds.filters.ownerId) && a.subject.toLowerCase().includes(search.toLowerCase())), [all, ds.filters.ownerId, search]);
+  const items = useMemo(() => all.filter((a) => (!ds.filters.ownerId || a.ownerId === ds.filters.ownerId) && a.subject.toLowerCase().includes(debouncedSearch.toLowerCase())), [all, ds.filters.ownerId, debouncedSearch]);
   const m = useMemo(() => activitySummary(all, q.data?.fetchedAt ?? ""), [all, q.data?.fetchedAt]);
   const noNext = useMemo(() => {
     const next = new Set(all.filter((a) => !a.done && a.due && a.due >= (q.data?.fetchedAt.slice(0, 10) ?? "")).map((a) => a.dealId));

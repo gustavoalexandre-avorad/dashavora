@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         // The state was created by an authenticated user; it is single-use and expires after 15 minutes.
-        const { data: st, error: stateError } = await supabaseAdmin.from("oauth_states").delete().eq("state", state).select().maybeSingle();
+        const { data: st, error: stateError } = await supabaseAdmin.from("oauth_states").delete().eq("state", state).select("user_id,organization_id,created_at,return_origin").maybeSingle();
         if (stateError) {
           console.error("Pipedrive callback state lookup failed", stateError.code);
           return back("erro=estado_expirado");
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/api/public/pipedrive/callback")({
               company_domain: me.data.company_domain,
               pipedrive_user_name: me.data.name,
             })
-            .select()
+            .select("id")
             .single();
           if (error) throw error;
           await saveTokens(conn.id, t);

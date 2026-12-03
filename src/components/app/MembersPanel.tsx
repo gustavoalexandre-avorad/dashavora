@@ -19,7 +19,7 @@ export function MembersPanel({ organizationId, role }: { organizationId: string;
   const [page, setPage] = useState(0);
   const qc = useQueryClient();
   const list = useServerFn(listMembers), add = useServerFn(addMember), access = useServerFn(updateMemberAccess), change = useServerFn(changeMember);
-  const result = useQuery({ queryKey: ["members", organizationId, user?.id, page], queryFn: () => list({ data: { organizationId, page } }), enabled: !!user });
+  const result = useQuery({ queryKey: ["members", organizationId, user?.id, page], queryFn: () => list({ data: { organizationId, page } }), enabled: !!user, staleTime: 30_000, placeholderData: (prev) => prev });
   const [email, setEmail] = useState(""), [name, setName] = useState(""), [profile, setProfile] = useState<"operator" | "manager">("operator"), [url, setUrl] = useState("");
   const { busy, run: once } = useSingleFlight();
   function run(action: () => Promise<unknown>) { return once(async () => { try { await action(); await qc.invalidateQueries({ queryKey: ["members", organizationId] }); } catch (e) { toast.error((e as Error).message); } }); }

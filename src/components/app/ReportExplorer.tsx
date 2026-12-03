@@ -52,6 +52,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDataset, useFilters, dealUrl } from "./data";
 import { HBar, SimpleTable, ExtLink, Panel } from "./ui";
 import { useSingleFlight } from "@/hooks/use-single-flight";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 export function DealDetails({
   deals,
@@ -64,11 +65,12 @@ export function DealDetails({
 }) {
   const ds = useDataset();
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [page, setPage] = useState(0);
   const filtered = useMemo(() => {
-    const term = search.toLowerCase();
+    const term = debouncedSearch.toLowerCase();
     return deals.filter((d) => `${d.title} ${d.ownerName}`.toLowerCase().includes(term));
-  }, [deals, search]);
+  }, [deals, debouncedSearch]);
   return (
     <Dialog
       open
@@ -157,6 +159,7 @@ export function ReportExplorer({
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<{ title: string; deals: Deal[] } | null>(null);
   const [search, setSearch] = useState("");
+  const groupSearch = useDebouncedValue(search, 300);
   const [ascending, setAscending] = useState(false);
   const [page, setPage] = useState(0);
   const [columnPage, setColumnPage] = useState(0);
@@ -194,13 +197,13 @@ export function ReportExplorer({
   );
   const total = useMemo(() => semanticMetrics(ds.deals, filters, [config.metric])[config.metric], [ds.deals, config.metric, filters]);
   const display = useMemo(() => rows
-    .filter((r) => `${r.label} ${r.columnLabel}`.toLowerCase().includes(search.toLowerCase()))
+    .filter((r) => `${r.label} ${r.columnLabel}`.toLowerCase().includes(groupSearch.toLowerCase()))
     .sort((a, b) =>
       config.view === "line" || config.view === "area"
         ? a.row.localeCompare(b.row)
         : (ascending ? 1 : -1) *
           ((a.values[config.metric] ?? -Infinity) - (b.values[config.metric] ?? -Infinity)),
-    ), [rows, search, ascending, config.view, config.metric]);
+    ), [rows, groupSearch, ascending, config.view, config.metric]);
   const cellIndex = useMemo(() => new Map(rows.map((r) => [r.key, r])), [rows]);
   const cols = useMemo(() => [...new Map(rows.map((r) => [r.column, r.columnLabel])).entries()].sort(([a], [b]) => a.localeCompare(b)), [rows]);
   const matrixRows = useMemo(() => [...new Map(rows.map((r) => [r.row, r.label])).entries()], [rows]);

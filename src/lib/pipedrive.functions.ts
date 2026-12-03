@@ -23,7 +23,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
     const orgs = (orgsR.data ?? []).filter((o) => canViewClientPanels(platformAdmin, (memberships ?? []).some((m) => m.organization_id === o.id), o.status))
       .map((o) => ({ id: o.id, name: o.name, role: memberships?.find((m) => m.organization_id === o.id)?.role ?? null }));
     const activeOrgId = prefs?.active_organization_id && orgs.some((o) => o.id === prefs.active_organization_id) ? prefs.active_organization_id : orgs[0]?.id ?? null;
-    const connectionsR = activeOrgId ? await supabase.from("pipedrive_connections").select("*").eq("organization_id", activeOrgId).order("created_at") : { data: [], error: null };
+    const connectionsR = activeOrgId ? await supabase.from("pipedrive_connections").select("id,organization_id,company_name,company_domain,pipedrive_user_name,primary_pipeline_id,status,last_synced_at,created_at,scheduled_stage_id,attended_stage_id,source_field_key,webhook_id").eq("organization_id", activeOrgId).order("created_at") : { data: [], error: null };
     if (connectionsR.error) throw new Error(connectionsR.error.message);
     const connections = connectionsR.data;
     const orgConnections = (connections ?? []).filter((c) => c.organization_id === activeOrgId);

@@ -30,7 +30,7 @@ function ClientPage() {
   const { user } = useAuth();
   const [memberPage, setMemberPage] = useState(0);
   const get = useServerFn(adminGetClient), save = useServerFn(adminSaveClient), setStatus = useServerFn(adminSetClientStatus), del = useServerFn(adminDeleteClient), add = useServerFn(adminAddUser), upd = useServerFn(adminUpdateUser);
-  const q = useQuery({ queryKey: ["admin", "client", id, user?.id, memberPage], queryFn: () => get({ data: { id, page: memberPage } }), enabled: !!user });
+  const q = useQuery({ queryKey: ["admin", "client", id, user?.id, memberPage], queryFn: () => get({ data: { id, page: memberPage } }), enabled: !!user, staleTime: 30_000, placeholderData: (prev) => prev });
   const qc = useQueryClient(), navigate = useNavigate();
   const activate = useServerFn(setActive);
   const { busy, run: once } = useSingleFlight();

@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useDeferredValue, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { ClientForm, emptyClient } from "@/components/app/ClientForm";
 import { adminOverview, adminSaveClient } from "@/lib/admin.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useSingleFlight } from "@/hooks/use-single-flight";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
 export const Route = createFileRoute("/_app/admin/")({
   head: () => ({ meta: [{ title: "Administração da Plataforma — Dash Ávora" }, { name: "description", content: "Clientes, usuários e acessos da plataforma." }, { property: "og:title", content: "Administração da Plataforma — Dash Ávora" }, { property: "og:description", content: "Clientes, usuários e acessos da plataforma." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -27,9 +28,9 @@ function AdminPage() {
   const { user } = useAuth();
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
-  const deferredSearch = useDeferredValue(search);
+  const deferredSearch = useDebouncedValue(search.trim(), 300);
   const overview = useServerFn(adminOverview), save = useServerFn(adminSaveClient);
-  const q = useQuery({ queryKey: ["admin", "overview", user?.id, page, deferredSearch], queryFn: () => overview({ data: { page, search: deferredSearch } }), enabled: !!user });
+  const q = useQuery({ queryKey: ["admin", "overview", user?.id, page, deferredSearch], queryFn: () => overview({ data: { page, search: deferredSearch } }), enabled: !!user, staleTime: 30_000, placeholderData: (prev) => prev });
   const qc = useQueryClient(), navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { busy, run } = useSingleFlight();
