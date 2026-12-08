@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { DataGate } from "@/components/app/DataGate";
 import { PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { applyFilters, customValueToKeys, num, pct, type Deal, type Filters } from "@/lib/metrics";
-import { CRC_NAMES, FUNNEL_REFERENCE, crcFunnel, dealsForBasis, findFunnelStages, isCrc, type FunnelStages } from "@/lib/crc-funnel";
+import { applyFilters, customValueToKeys, groupBuckets, num, type Deal, type Filters } from "@/lib/metrics";
+import { dealsForBasis, findFunnelStages, type FunnelStages } from "@/lib/crc-funnel";
 
 const meta = { title: "Funil das CRCs — Dash Ávora", description: "Funil geral e desempenho individual das CRCs por etapa." };
 export const Route = createFileRoute("/_app/funil-crc")({
@@ -17,35 +16,36 @@ function Page() {
   const [context, setContext] = useState("none");
   return (
     <>
-      <PageHeader title="Funil das CRCs" description="Entrada, Agendado e Negociação/Compareceu: última alteração de etapa comparada aos negócios criados no período. Referência 30-50-30." />
+      <PageHeader title="Funil das CRCs" description="Compare negócios criados no período com entradas registradas nas etapas atuais. Use o filtro Responsável para ver uma CRC." />
       <DataGate>
-        {({ data, filters }) => {
+        {({ data, filters, conn }) => {
           const pipelineId = filters.pipelineId;
           if (!pipelineId) return <Panel><p className="text-sm text-muted-foreground">Selecione um pipeline nos filtros.</p></Panel>;
-          const st = findFunnelStages(data.stages, pipelineId);
+          const detected = findFunnelStages(data.stages, pipelineId);
+          const st = {
+            ...detected,
+            scheduled: data.stages.find((stage) => stage.pipelineId === pipelineId && stage.id === conn?.scheduled_stage_id) ?? detected.scheduled,
+            attended: data.stages.find((stage) => stage.pipelineId === pipelineId && stage.id === conn?.attended_stage_id) ?? detected.attended,
+          };
           const missing = [!st.entry && "Entrada", !st.scheduled && "Agendado", !st.attended && "Negociação/Compareceu"].filter(Boolean);
-          const base = applyFilters(data.deals, { ...filters, from: undefined, to: undefined } as Filters);
+          const base = applyFilters(data.deals, { ...filters, from: undefined, to: undefined });
           const field = data.fields.find((f) => f.key === context);
-          const groups = field ? [...new Set(base.flatMap((d) => customValueToKeys(d.custom[field.key] ?? null) ?? ["(sem valor)"]))].slice(0, 8) : [];
+          const groups = field ? groupBuckets(base, (deal) => customValueToKeys(deal.custom[field.key] ?? null)) : new Map<string, Deal[]>();
           return (
             <div className="space-y-6">
               {missing.length > 0 && <p className="rounded-md border bg-accent px-3 py-2 text-xs">Etapas não encontradas neste pipeline: {missing.join(", ")}.</p>}
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-muted-foreground">Contexto dos leads</span>
                 <Select value={context} onValueChange={setContext}>
-                  <SelectTrigger aria-label="Contexto dos leads" className="w-64"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Contexto dos leads" className="w-64 max-w-full"><SelectValue /></SelectTrigger>
                   <SelectContent><SelectItem value="none">Sem separação</SelectItem>{data.fields.map((f) => <SelectItem key={f.key} value={f.key}>{f.name}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
-              <h2 className="text-base font-semibold">Visão geral</h2>
               <FunnelBlock title="Funil geral" deals={base} st={st} filters={filters} />
-              {field && groups.map((g) => <FunnelBlock key={g} title={`${field.name}: ${g}`} deals={base.filter((d) => (customValueToKeys(d.custom[field.key] ?? null) ?? ["(sem valor)"]).includes(g))} st={st} filters={filters} />)}
-              <h2 className="pt-2 text-base font-semibold">Visões individuais por CRC</h2>
-              {CRC_NAMES.map((crc) => {
-                const sub = base.filter((d) => isCrc(d.ownerName, crc));
-                return <FunnelBlock key={crc} title={crc} deals={sub} st={st} filters={filters} empty={sub.length === 0 ? `Nenhum responsável chamado ${crc} encontrado no Pipedrive.` : undefined} />;
-              })}
-              <p className="text-xs text-muted-foreground">Percentuais usam a etapa atual de cada negócio. “Última alteração” considera a data da última mudança de etapa registrada no Pipedrive; negócios ganhos contam como tendo passado por todas as etapas. Não comprova o histórico completo de passagens.</p>
+              {groups.size > 8 && <p className="text-xs text-muted-foreground">Mostrando os oito grupos com mais negócios no recorte.</p>}
+              {field && [...groups].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([group, deals]) =>
+                <FunnelBlock key={group} title={`${field.name}: ${group}`} deals={deals} st={st} filters={filters} />,
+              )}
             </div>
           );
         }}
@@ -54,43 +54,18 @@ function Page() {
   );
 }
 
-function FunnelBlock({ title, deals, st, filters, empty }: { title: string; deals: Deal[]; st: FunnelStages; filters: Filters; empty?: string | undefined }) {
-  if (empty) return <Panel title={title}><p className="text-sm text-muted-foreground">{empty}</p></Panel>;
-  const created = crcFunnel(dealsForBasis(deals, "created", filters.from, filters.to), st);
-  const changed = crcFunnel(dealsForBasis(deals, "stageChange", filters.from, filters.to), st);
-  const toPct = (v: number | null) => (v === null ? 0 : Math.round(v * 1000) / 10);
-  const chart = [
-    { stage: "Entrada", changed: toPct(changed.share.entry), created: toPct(created.share.entry) },
-    { stage: "Agendado", changed: toPct(changed.share.scheduled), created: toPct(created.share.scheduled) },
-    { stage: "Negociação/Compareceu", changed: toPct(changed.share.attended), created: toPct(created.share.attended) },
-  ];
-  const rows = [
-    { step: "Entrada → Agendado", ref: FUNNEL_REFERENCE.scheduled, a: changed.rates.scheduled, b: created.rates.scheduled },
-    { step: "Agendado → Compareceu", ref: FUNNEL_REFERENCE.attended, a: changed.rates.attended, b: created.rates.attended },
-    { step: "Compareceu → Ganho", ref: FUNNEL_REFERENCE.won, a: changed.rates.won, b: created.rates.won },
-  ];
-  const mark = (v: number | null, ref: number) => v === null ? <span className="text-muted-foreground">—</span> : <span className={v >= ref ? "text-primary font-medium" : "text-destructive"}>{pct(v)}</span>;
+function FunnelBlock({ title, deals, st, filters }: { title: string; deals: Deal[]; st: FunnelStages; filters: Filters }) {
+  const created = dealsForBasis(deals, "created", filters.from, filters.to);
+  const changed = dealsForBasis(deals, "stageChange", filters.from, filters.to);
+  const stages = [...new Map([st.entry, st.scheduled, st.attended].flatMap((stage) => stage ? [[stage.id, stage] as const] : [])).values()];
   return (
-    <Panel title={`${title} · ${num(changed.total)} por última alteração · ${num(created.total)} criados`}>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ResponsiveContainer width="100%" height={240}>
-          <BarChart data={chart}>
-            <CartesianGrid vertical={false} stroke="var(--border)" />
-            <XAxis dataKey="stage" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-            <YAxis unit="%" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={40} />
-            <Tooltip formatter={(v: number) => `${v.toLocaleString("pt-BR")}%`} contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="changed" name="Última alteração de etapa" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="created" name="Criados no período" fill="var(--chart-2)" radius={[4, 4, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-        <SimpleTable rows={rows} cols={[
-          { label: "Passagem", cell: (r) => r.step },
-          { label: "Referência", cell: (r) => pct(r.ref), align: "right" },
-          { label: "Última alteração", cell: (r) => mark(r.a, r.ref), align: "right" },
-          { label: "Criados", cell: (r) => mark(r.b, r.ref), align: "right" },
-        ]} />
-      </div>
+    <Panel title={title}>
+      <p className="mb-3 text-sm text-muted-foreground">Entradas registradas usam a data da última mudança para a etapa atual.</p>
+      <SimpleTable rows={stages} cols={[
+        { label: "Etapa atual", cell: (stage) => stage.name },
+        { label: "Criados no período", cell: (stage) => num(created.filter((deal) => deal.stageId === stage.id).length), align: "right" },
+        { label: "Entradas registradas no período", cell: (stage) => num(changed.filter((deal) => deal.stageId === stage.id).length), align: "right" },
+      ]} empty="Nenhuma etapa identificada para este pipeline." />
     </Panel>
   );
 }

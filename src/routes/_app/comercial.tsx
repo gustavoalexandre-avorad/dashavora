@@ -18,8 +18,12 @@ function Page() {
       <DataGate>
         {({ data, deals, filters }) => {
           const pipelineId = filters.pipelineId;
-          const fn = pipelineId ? funnel(deals, data.stages, pipelineId) : [];
-          const owners = groupBy(deals, (d) => d.ownerName, filters);
+          const pipelines = data.pipelines.filter((pipeline) => !pipelineId || pipeline.id === pipelineId);
+          const fn = pipelines.flatMap((pipeline) =>
+            funnel(deals, data.stages, pipeline.id).map((stage) => ({ ...stage, pipeline: pipeline.name })),
+          );
+          const ownerNames = new Map(deals.map((deal) => [String(deal.ownerId), deal.ownerName]));
+          const owners = groupBy(deals, (d) => String(d.ownerId), filters);
           const lost = groupBy(deals.filter((d) => d.status === "lost"), (d) => d.lostReason);
           const noAct = deals.filter((d) => d.status === "open" && d.activitiesCount === 0);
           return (
@@ -28,17 +32,19 @@ function Page() {
                 <Panel title="Distribuição atual por etapa">
                   <p className="mb-3 text-xs text-muted-foreground">Etapa atual não comprova passagem por etapas anteriores. Conversões históricas exigem registros de transição.</p>
                   <SimpleTable rows={fn} cols={[
+                    ...(!pipelineId ? [{ label: "Pipeline", cell: (r: (typeof fn)[number]) => r.pipeline }] : []),
                     { label: "Etapa", cell: (r) => r.name },
                     { label: "Nesta etapa", cell: (r) => num(r.reached), align: "right" },
                   ]} />
                 </Panel>
                 <Panel title="Motivos de perda">
-                  <HBar data={lost.slice(0, 8)} dataKey="total" nameKey="key" />
+                  {lost.length ? <HBar data={lost.slice(0, 8)} dataKey="total" nameKey="key" />
+                    : <p className="py-6 text-center text-sm text-muted-foreground">Nenhum negócio perdido no recorte.</p>}
                 </Panel>
               </div>
               <Panel title="Conversão por responsável">
                 <SimpleTable rows={owners} cols={[
-                  { label: "Responsável", cell: (r) => r.key },
+                  { label: "Responsável", cell: (r) => ownerNames.get(r.key) || "Sem responsável" },
                   { label: "Negócios", cell: (r) => num(r.total), align: "right" },
                   { label: "Ganhos", cell: (r) => num(r.won), align: "right" },
                   { label: "Perdidos", cell: (r) => num(r.lost), align: "right" },
@@ -52,7 +58,7 @@ function Page() {
                   { label: "Responsável", cell: (d) => d.ownerName },
                   { label: "Etapa", cell: (d) => data.stages.find((s) => s.id === d.stageId)?.name ?? "—" },
                   { label: "Criado em", cell: (d) => new Date(d.addTime).toLocaleDateString("pt-BR"), align: "right" },
-                ]} empty="Todos os negócios abertos têm atividades concluídas." />
+                ]} empty="Nenhum negócio aberto sem atividades concluídas neste recorte." />
               </Panel>
               <StrategicReports deals={deals} filters={filters} fetchedAt={data.fetchedAt} />
               <ModuleAnalysis presets={[{label:"Etapa × status",config:{dimension:"stage",column:"status",metric:"total",view:"matrix"}},{label:"Conversão por pipeline",config:{dimension:"pipeline",column:"none",metric:"conversion",view:"bar"}},{label:"Tempo até venda",config:{dimension:"owner",column:"none",metric:"meanSalesDays",view:"bar"}},{label:"Perdas por etapa",config:{dimension:"stage",column:"none",metric:"lost",view:"bar"}}]} />

@@ -21,10 +21,10 @@ const deals: Deal[] = [
   { ...olderWin, id: 3, title: "Outra etapa", status: "open", stageId: 2, wonTime: null },
 ];
 
-function setup(mode: "won" | "stage", filters: object, data = deals) {
+function setup(mode: "won" | "stage", filters: object, data = deals, financial = false) {
   context.useDataset.mockReturnValue({ data: { deals: data, companyDomain: null, stages: [] } });
   context.useFilters.mockReturnValue({ filters: { from: "2026-11-01", ...filters }, setFilters: vi.fn() });
-  render(<DashboardPeriodReport mode={mode} />);
+  render(<DashboardPeriodReport mode={mode} financial={financial} />);
 }
 
 it("shows only won deals even when they were created before the general period", () => {
@@ -33,6 +33,13 @@ it("shows only won deals even when they were created before the general period",
   expect(screen.getByText("11/2026")).toBeInTheDocument();
   expect(screen.queryByText("Sem mudança registrada")).toBeNull();
   expect(screen.getByLabelText("De")).toHaveValue("");
+});
+
+it("uses the actual month of the win in the financial report", () => {
+  setup("won", {}, deals, true);
+  expect(screen.getByText("11/2026")).toBeInTheDocument();
+  expect(screen.queryByText("09/2026")).toBeNull();
+  expect(screen.getByRole("combobox", { name: "Agrupar vendas por" })).toBeInTheDocument();
 });
 
 it("displays amounts and totals in their own currencies", () => {

@@ -21,7 +21,7 @@ function Page() {
         const field = data.fields.find((f) => f.key === key);
         const picker = (
           <Select value={key ?? ""} onValueChange={setOverride}>
-            <SelectTrigger className="h-8 w-[220px] text-xs"><SelectValue placeholder="Campo de origem" /></SelectTrigger>
+            <SelectTrigger aria-label="Campo de captação" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Campo de captação" /></SelectTrigger>
             <SelectContent>{data.fields.map((f) => <SelectItem key={f.key} value={f.key}>{f.name}</SelectItem>)}</SelectContent>
           </Select>
         );
@@ -44,12 +44,13 @@ function Page() {
         });
         return (
           <>
-            <PageHeader title="Marketing e Aquisição" description={`Agrupado por "${field.name}".`} actions={picker} />
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title="Leads por origem"><HBar data={rows.slice(0, 10)} dataKey="total" nameKey="key" /></Panel>
-              <Panel title="Valor vendido por canal"><HBar data={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10)} dataKey="wonValue" nameKey="key" formatter={brl} /></Panel>
-            </div>
-            <Panel title="Desempenho por origem">
+            <PageHeader title="Marketing e Aquisição" description={`Negócios criados no período, agrupados por ${field.name}.`} actions={picker} />
+            {rows.length > 0 && <div className="grid gap-4 lg:grid-cols-2">
+              <Panel title="Negócios criados por captação"><HBar data={rows.slice(0, 10)} dataKey="total" nameKey="key" /></Panel>
+              <Panel title="Valor vendido dos negócios criados no período"><HBar data={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10)} dataKey="wonValue" nameKey="key" formatter={brl} /></Panel>
+            </div>}
+            <Panel title="Desempenho por captação">
+              {field.type === "set" && <p className="mb-3 text-xs text-muted-foreground">Um negócio pode aparecer em mais de uma captação.</p>}
               <SimpleTable rows={rows} cols={[
                 { label: "Origem", cell: (r) => r.key },
                 { label: "Leads", cell: (r) => num(r.total), align: "right" },

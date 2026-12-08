@@ -17,10 +17,11 @@ const formatDay = (value?: string | null) =>
 const currencyCode = (value?: string) => value && /^[A-Z]{3}$/.test(value) ? value : "BRL";
 const money = (amount: number, currency: string) => amount.toLocaleString("pt-BR", { style: "currency", currency });
 
-export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
+export function DashboardPeriodReport({ mode, financial = false }: { mode: "won" | "stage"; financial?: boolean }) {
   const { data, conn } = useDataset();
   const { filters, setFilters } = useFilters();
   const [stagePeriod, setStagePeriod] = useState<{ from?: string | undefined; to?: string | undefined }>({});
+  const [breakdown, setBreakdown] = useState(financial ? "owner" : "source");
   const [pagination, setPagination] = useState({ filters, page: 0 });
   const isWon = mode === "won";
   const from = isWon ? filters.wonFrom : stagePeriod.from;
@@ -61,13 +62,27 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
   const peak = Math.max(1, ...timeline.map(({ count }) => count));
   const source = data?.fields?.find((field) => field.key === conn?.source_field_key)
     ?? data?.fields?.find((field) => field.key === "origin" || field.key === "channel");
-  const sourceRows = useMemo(() => {
-    if (!isWon || !source) return [];
-    const groups = groupBuckets(rows, (deal) => customValueToKeys(deal.custom[source.key] ?? null) ?? "Sem captação informada");
-    return [...groups].map(([name, deals]) => ({
-      name, count: deals.length, amounts: groupBy(deals, (deal) => currencyCode(deal.currency)),
+  const breakdownRows = useMemo(() => {
+    if (!isWon || (breakdown === "source" && !source)) return [];
+    const groups = groupBuckets(rows, (deal) => {
+      if (breakdown === "owner") return String(deal.ownerId);
+      if (breakdown === "pipeline") return String(deal.pipelineId);
+      return source ? customValueToKeys(deal.custom[source.key] ?? null) ?? "Sem captação informada" : null;
+    });
+    const pipelines = new Map(data?.pipelines?.map((pipeline) => [String(pipeline.id), pipeline.name]));
+    return [...groups].map(([key, deals]) => ({
+      name: breakdown === "owner" ? deals[0]?.ownerName || "Sem responsável"
+        : breakdown === "pipeline" ? pipelines.get(key) ?? key : key,
+      count: deals.length,
+      amounts: groupBy(deals, (deal) => currencyCode(deal.currency)),
     })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pt-BR"));
-  }, [rows, source, isWon]);
+  }, [rows, source, isWon, breakdown, data?.pipelines]);
+  const monthlyAmounts = useMemo(() => {
+    if (!financial) return new Map<string, string>();
+    return new Map([...groupBuckets(rows.filter((deal) => deal.wonTime), (deal) => deal.wonTime?.slice(0, 7) ?? null)]
+      .map(([month, deals]) => [month, groupBy(deals, (deal) => currencyCode(deal.currency))
+        .map(({ key, wonValue }) => money(wonValue, key)).join(" · ")]));
+  }, [financial, rows]);
   const lastPage = Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1);
   const currentPage = pagination.filters === filters ? Math.min(pagination.page, lastPage) : 0;
 
@@ -123,17 +138,26 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
                       <div className="h-full rounded-full bg-primary" style={{ width: `${count / peak * 100}%` }} />
                     </div>
                     <span className="text-right font-medium tabular-nums">{num(count)}</span>
+                    {financial && <span className="col-span-full pb-1 text-xs text-muted-foreground">{monthlyAmounts.get(date) ?? "Sem vendas registradas"}</span>}
                   </li>
                 ))}
               </ul>
             </> : <p className="text-sm text-muted-foreground">Sem datas registradas para exibir neste recorte.</p>}
           </Panel>
-          {isWon && <Panel title="Resultados por captação">
-            {source ? <>
-              <p className="mb-2 text-xs text-muted-foreground">Campo do Pipedrive: {source.name}{source.type === "set" && ". Um negócio pode contar em mais de uma origem."}</p>
+          {isWon && <Panel title={financial ? "Distribuição das vendas" : "Resultados por captação"}>
+            {financial && <Select value={breakdown} onValueChange={setBreakdown}>
+              <SelectTrigger className="mb-3 max-w-56" aria-label="Agrupar vendas por"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="source">Captação</SelectItem>
+                <SelectItem value="owner">Responsável</SelectItem>
+                <SelectItem value="pipeline">Pipeline</SelectItem>
+              </SelectContent>
+            </Select>}
+            {breakdown !== "source" || source ? <>
+              {breakdown === "source" && source && <p className="mb-2 text-xs text-muted-foreground">Campo do Pipedrive: {source.name}{source.type === "set" && ". Um negócio pode contar em mais de uma origem."}</p>}
               <div className="max-h-80 overflow-auto">
-                <SimpleTable rows={sourceRows} cols={[
-                  { label: "Captação", cell: (row) => row.name },
+                <SimpleTable rows={breakdownRows} cols={[
+                  { label: breakdown === "owner" ? "Responsável" : breakdown === "pipeline" ? "Pipeline" : "Captação", cell: (row) => row.name },
                   { label: "Ganhos", cell: (row) => num(row.count), align: "right" },
                   { label: "Valor vendido", cell: (row) => row.amounts.map(({ key, wonValue }) => money(wonValue, key)).join(" · "), align: "right" },
                   { label: "Ticket médio", cell: (row) => row.amounts.map(({ key, avgTicket }) => avgTicket === null ? "—" : money(avgTicket, key)).join(" · "), align: "right" },

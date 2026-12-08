@@ -94,7 +94,7 @@ function Shell() {
         </div>
         {showFilters && filterData && (
           <div className="sticky top-0 z-10">
-            <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
+            <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} financial={pathname === "/financeiro"} crc={pathname === "/funil-crc"} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
           </div>
         )}
         <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-4 md:p-6">{withdrawn ? null : <Outlet />}</main>

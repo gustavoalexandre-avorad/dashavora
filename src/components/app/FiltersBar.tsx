@@ -19,9 +19,11 @@ function opsFor(type: string): { op: CustomOp; label: string }[] {
   return [{ op: "contains", label: "contém" }];
 }
 
-export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, savedFilters = [], filtersLoading = false, filtersError }: {
+export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, financial, crc, savedFilters = [], filtersLoading = false, filtersError }: {
   data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean;
   dashboard?: "won" | "stage" | "overview";
+  financial?: boolean;
+  crc?: boolean;
   savedFilters?: PipedriveDealFilter[]; filtersLoading?: boolean; filtersError?: string | undefined;
 }) {
   const { filters, setFilters } = useFilters();
@@ -30,7 +32,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
 
   const creationPeriod = (
     <>
-      <span className="text-xs text-muted-foreground">Data de criação dos negócios</span>
+      <span className="text-xs text-muted-foreground">{crc ? "Período da análise" : financial ? "Data de criação nas análises detalhadas" : "Data de criação dos negócios"}</span>
       <Select value={periodId} onValueChange={(v) => { if (v === ALL) { setFilters(changeCreationPeriod(filters, null)); return; } if (v === "month") { setFilters({ ...filters, ...currentMonth() }); return; } const p = PERIODS.find((x) => x.id === v); if (p) setFilters(changeCreationPeriod(filters, p.days)); }}>
         <SelectTrigger aria-label="Período de criação" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
         <SelectContent>
@@ -98,7 +100,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
         </SelectContent>
       </Select>}
       <CustomFilters fields={data.fields} deals={data.deals} />
-      {(!dashboard || dashboard === "overview") && <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
+      {!financial && !crc && (!dashboard || dashboard === "overview") && <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
         <span className="text-xs text-muted-foreground">Data de ganho dos negócios</span>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">Ganhos de
           <Input type="date" className="h-8 w-[140px] text-xs" value={filters.wonFrom ?? ""} onChange={(e) => setFilters({ ...filters, wonFrom: e.target.value || undefined })} aria-label="Ganhos de" />
