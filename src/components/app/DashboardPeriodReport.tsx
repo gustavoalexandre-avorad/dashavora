@@ -1,8 +1,12 @@
 import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { dealsForBasis } from "@/lib/crc-funnel";
-import { applyFilters, groupBy, num } from "@/lib/metrics";
+import { applyFilters, customValueToKeys, groupBuckets, groupBy, num } from "@/lib/metrics";
+import { dashboardTimeline } from "@/lib/dashboard-period";
+import { currentMonth } from "@/lib/filter-state";
 import { matchesWonPeriod } from "@/lib/semantic-metrics";
 import { dealUrl, useDataset, useFilters } from "./data";
 import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
@@ -14,7 +18,7 @@ const currencyCode = (value?: string) => value && /^[A-Z]{3}$/.test(value) ? val
 const money = (amount: number, currency: string) => amount.toLocaleString("pt-BR", { style: "currency", currency });
 
 export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
-  const { data } = useDataset();
+  const { data, conn } = useDataset();
   const { filters, setFilters } = useFilters();
   const [stagePeriod, setStagePeriod] = useState<{ from?: string | undefined; to?: string | undefined }>({});
   const [pagination, setPagination] = useState({ filters, page: 0 });
@@ -49,7 +53,21 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
     });
   }, [data, filters, from, to, invalid, isWon]);
   const stages = useMemo(() => new Map(data?.stages.map((stage) => [stage.id, stage.name])), [data?.stages]);
+  const stageOptions = useMemo(() => data?.stages
+    .filter((stage) => !filters.pipelineId || stage.pipelineId === filters.pipelineId)
+    .sort((a, b) => a.order - b.order) ?? [], [data?.stages, filters.pipelineId]);
   const currencies = useMemo(() => isWon ? groupBy(rows, (deal) => currencyCode(deal.currency)) : [], [isWon, rows]);
+  const timeline = useMemo(() => dashboardTimeline(rows, mode, from, to), [rows, mode, from, to]);
+  const peak = Math.max(1, ...timeline.map(({ count }) => count));
+  const source = data?.fields?.find((field) => field.key === conn?.source_field_key)
+    ?? data?.fields?.find((field) => field.key === "origin" || field.key === "channel");
+  const sourceRows = useMemo(() => {
+    if (!isWon || !source) return [];
+    const groups = groupBuckets(rows, (deal) => customValueToKeys(deal.custom[source.key] ?? null) ?? "Sem captação informada");
+    return [...groups].map(([name, deals]) => ({
+      name, count: deals.length, amounts: groupBy(deals, (deal) => currencyCode(deal.currency)),
+    })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pt-BR"));
+  }, [rows, source, isWon]);
   const lastPage = Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1);
   const currentPage = pagination.filters === filters ? Math.min(pagination.page, lastPage) : 0;
 
@@ -58,9 +76,19 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
       <Panel title={isWon ? "Período de ganho" : "Data de entrada na etapa"}>
         <p className="mb-3 text-sm text-muted-foreground">
           {isWon ? "Negócios ganhos, de qualquer data de criação. Preencha as datas para restringir o período de ganho."
-            : "Escolha uma etapa na barra de filtros. A data corresponde à última mudança registrada no Pipedrive para a etapa atual."}
+            : "A data corresponde à última mudança registrada no Pipedrive para a etapa atual."}
         </p>
         <div className="flex flex-wrap items-end gap-2">
+          {!isWon && <div className="grid min-w-0 basis-full gap-1 text-xs font-medium sm:basis-52">
+            <label htmlFor="dashboard-stage">Etapa</label>
+            <Select value={String(filters.stageId ?? "all")} onValueChange={(stage) => setFilters({ ...filters, stageId: stage === "all" ? undefined : Number(stage) })}>
+              <SelectTrigger id="dashboard-stage"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as etapas</SelectItem>
+                {stageOptions.map((stage) => <SelectItem key={stage.id} value={String(stage.id)}>{stage.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>}
           <label className="grid min-w-0 flex-[1_1_7.5rem] gap-1 text-xs font-medium sm:max-w-40">De
             <Input className="min-w-0 px-2" type="date" value={from ?? ""} onChange={(event) => setPeriod(event.target.value || undefined, to)} />
           </label>
@@ -68,6 +96,10 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
             <Input className="min-w-0 px-2" type="date" value={to ?? ""} onChange={(event) => setPeriod(from, event.target.value || undefined)} />
           </label>
           {(from || to) && <Button variant="ghost" onClick={() => setPeriod()}>Limpar período</Button>}
+          <Button variant="outline" onClick={() => {
+            const month = currentMonth();
+            setPeriod(month.from, month.to);
+          }}>Este mês</Button>
         </div>
         {invalid && <p role="alert" className="mt-2 text-sm text-destructive">A data final deve ser igual ou posterior à inicial.</p>}
       </Panel>
@@ -77,6 +109,39 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
           <KpiCard label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Valor comercial dos negócios" />
           <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Por negócio ganho" />
         </div>}
+        <div className={isWon ? "grid min-w-0 gap-4 xl:grid-cols-2" : ""}>
+          <Panel title={isWon ? "Fechamentos por mês" : "Entradas registradas por dia"}>
+            {timeline.length ? <>
+              <p className="mb-3 text-xs text-muted-foreground">
+                {isWon ? "Até os últimos 12 meses do recorte, pela data do ganho." : "Até os últimos 14 dias do recorte, pela última mudança para a etapa atual."}
+              </p>
+              <ul className={isWon ? "grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-x-5 gap-y-2 sm:grid-cols-2"}>
+                {timeline.map(({ date, count }) => (
+                  <li key={date} className="grid grid-cols-[5rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs">
+                    <span className="tabular-nums text-muted-foreground">{date.split("-").reverse().join("/")}</span>
+                    <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-primary" style={{ width: `${count / peak * 100}%` }} />
+                    </div>
+                    <span className="text-right font-medium tabular-nums">{num(count)}</span>
+                  </li>
+                ))}
+              </ul>
+            </> : <p className="text-sm text-muted-foreground">Sem datas registradas para exibir neste recorte.</p>}
+          </Panel>
+          {isWon && <Panel title="Resultados por captação">
+            {source ? <>
+              <p className="mb-2 text-xs text-muted-foreground">Campo do Pipedrive: {source.name}{source.type === "set" && ". Um negócio pode contar em mais de uma origem."}</p>
+              <div className="max-h-80 overflow-auto">
+                <SimpleTable rows={sourceRows} cols={[
+                  { label: "Captação", cell: (row) => row.name },
+                  { label: "Ganhos", cell: (row) => num(row.count), align: "right" },
+                  { label: "Valor vendido", cell: (row) => row.amounts.map(({ key, wonValue }) => money(wonValue, key)).join(" · "), align: "right" },
+                  { label: "Ticket médio", cell: (row) => row.amounts.map(({ key, avgTicket }) => avgTicket === null ? "—" : money(avgTicket, key)).join(" · "), align: "right" },
+                ]} />
+              </div>
+            </> : <p className="text-sm text-muted-foreground">Mapeie o campo de origem em <Link className="font-medium text-primary underline" to="/conexoes">Conexões</Link>.</p>}
+          </Panel>}
+        </div>
         <Panel title={isWon ? "Negócios ganhos" : "Negócios por data de entrada"} action={<span className="text-xs text-muted-foreground">{num(rows.length)} negócios</span>}>
           <SimpleTable
             rows={rows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)}
@@ -85,6 +150,7 @@ export function DashboardPeriodReport({ mode }: { mode: "won" | "stage" }) {
               { label: "Negócio", cell: (deal) => <div className="min-w-36 max-w-80 whitespace-normal break-words"><ExtLink href={dealUrl(data?.companyDomain, deal.id)}>{deal.title}</ExtLink></div> },
               { label: "Etapa atual", cell: (deal) => stages.get(deal.stageId) ?? "—" },
               { label: "Responsável", cell: (deal) => deal.ownerName || "—" },
+              ...(isWon && source ? [{ label: "Captação", cell: (deal: (typeof rows)[number]) => customValueToKeys(deal.custom[source.key] ?? null)?.join(", ") || "—" }] : []),
               { label: isWon ? "Data de ganho" : "Data de entrada", cell: (deal) => formatDay(isWon ? deal.wonTime : deal.stageChangeTime) },
               ...(isWon ? [{ label: "Valor", cell: (deal: (typeof rows)[number]) => money(deal.value, currencyCode(deal.currency)), align: "right" as const }] : []),
             ]}

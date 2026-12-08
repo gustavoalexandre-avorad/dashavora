@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Deal } from "@/lib/metrics";
+import type { ReactNode } from "react";
 import { DashboardPeriodReport } from "./DashboardPeriodReport";
 
 const context = vi.hoisted(() => ({ useDataset: vi.fn(), useFilters: vi.fn() }));
 vi.mock("./data", () => ({ ...context, dealUrl: () => undefined }));
+vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => children }));
 afterEach(cleanup);
 
 const olderWin: Deal = {
@@ -28,6 +30,7 @@ function setup(mode: "won" | "stage", filters: object, data = deals) {
 it("shows only won deals even when they were created before the general period", () => {
   setup("won", { status: "open" });
   expect(screen.getByText("Venda de setembro")).toBeInTheDocument();
+  expect(screen.getByText("11/2026")).toBeInTheDocument();
   expect(screen.queryByText("Sem mudança registrada")).toBeNull();
   expect(screen.getByLabelText("De")).toHaveValue("");
 });
@@ -47,4 +50,12 @@ it("uses stage and last recorded change with inclusive dates", () => {
   expect(screen.getByText("Venda de setembro")).toBeInTheDocument();
   expect(screen.queryByText("Sem mudança registrada")).toBeNull();
   expect(screen.queryByText("Outra etapa")).toBeNull();
+});
+
+it("groups stage changes by day and displays zero days in the selected interval", () => {
+  setup("stage", { stageId: 1 });
+  fireEvent.change(screen.getByLabelText("De"), { target: { value: "2026-11-06" } });
+  fireEvent.change(screen.getByLabelText("Até"), { target: { value: "2026-11-08" } });
+  expect(screen.getByText("06/11/2026").parentElement).toHaveTextContent("0");
+  expect(screen.getByText("08/11/2026").parentElement).toHaveTextContent("0");
 });

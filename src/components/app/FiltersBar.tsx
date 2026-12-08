@@ -77,10 +77,10 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
           {data.pipelines.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
         </SelectContent>
       </Select>
-      <Select value={String(filters.stageId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, stageId: v === ALL ? undefined : Number(v) })}>
+      {dashboard !== "stage" && <Select value={String(filters.stageId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, stageId: v === ALL ? undefined : Number(v) })}>
         <SelectTrigger aria-label="Etapa" className="h-8 w-[170px] text-xs"><SelectValue placeholder="Etapa" /></SelectTrigger>
         <SelectContent><SelectItem value={ALL}>Todas as etapas</SelectItem>{stages.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}</SelectContent>
-      </Select>
+      </Select>}
       <Select value={String(filters.ownerId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, ownerId: v === ALL ? undefined : Number(v) })}>
         <SelectTrigger aria-label="Responsável" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Responsável" /></SelectTrigger>
         <SelectContent>
