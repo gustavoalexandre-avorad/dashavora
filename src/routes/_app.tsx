@@ -56,7 +56,7 @@ function Shell() {
     if (withdrawn) navigate({ to: firstVisible, replace: true });
   }, [withdrawn, firstVisible, navigate]);
   const filterData = ds.data ?? ds.filterMetadata;
-  const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin");
+  const showFilters = !["/dashboard", "/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin");
   const isAdmin = ds.ws.data?.platformAdmin ?? false;
   const nav2 = isAdmin ? [...NAV2, ...account] : account;
 
@@ -94,10 +94,10 @@ function Shell() {
         </div>
         {showFilters && filterData && (
           <div className="sticky top-0 z-10">
-            <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} dashboard={pathname === "/dashboard"} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
+            <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
           </div>
         )}
-        <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-6">{withdrawn ? null : <Outlet />}</main>
+        <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-4 md:p-6">{withdrawn ? null : <Outlet />}</main>
       </div>
     </div>
   );

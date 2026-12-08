@@ -190,10 +190,10 @@ export function ReportExplorer({
     () =>
       row
         ? new Map(
-            aggregateReport(ds.prevDeals, row, column, filters, [config.metric]).map((r) => [r.key, r.values[config.metric]]),
+            aggregateReport(ds.prevDeals, row, column, ds.prevFilters, [config.metric]).map((r) => [r.key, r.values[config.metric]]),
           )
         : new Map<string, number | null>(),
-    [ds.prevDeals, row, column, config.metric, filters],
+    [ds.prevDeals, ds.prevFilters, row, column, config.metric],
   );
   const total = useMemo(() => semanticMetrics(ds.deals, filters, [config.metric])[config.metric], [ds.deals, config.metric, filters]);
   const display = useMemo(() => rows

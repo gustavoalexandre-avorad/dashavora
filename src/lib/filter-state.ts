@@ -1,4 +1,4 @@
-import type { Filters } from "./metrics";
+import { previousPeriod, type Filters } from "./metrics";
 
 export const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -9,6 +9,17 @@ export function currentMonth(now = new Date()): { from: string; to: string } {
 
 export function defaultFilters(now = new Date()): Filters {
   return currentMonth(now);
+}
+
+export function previousReportFilters(filters: Filters): Filters | undefined {
+  const { from, to, wonFrom, wonTo } = filters;
+  if (!from || !to || from > to || !Number.isFinite(Date.parse(from)) || !Number.isFinite(Date.parse(to))) return;
+  if (wonFrom || wonTo) {
+    if (!wonFrom || !wonTo || wonFrom > wonTo || !Number.isFinite(Date.parse(wonFrom)) || !Number.isFinite(Date.parse(wonTo))) return;
+    const previousWon = previousPeriod(wonFrom, wonTo);
+    return { ...filters, ...previousPeriod(from, to), wonFrom: previousWon.from, wonTo: previousWon.to };
+  }
+  return { ...filters, ...previousPeriod(from, to) };
 }
 
 export function scopedFilters(state: { scope: string; filters: Filters }, scope: string, primaryPipelineId?: number | null): Filters {

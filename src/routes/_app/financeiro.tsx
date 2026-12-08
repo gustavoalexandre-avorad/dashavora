@@ -16,8 +16,8 @@ function Page() {
     <>
       <PageHeader title="Análises Financeiras" description="Valor ganho atual dos negócios criados no período; não representa faturamento pela data da venda." />
       <DataGate>
-        {({ data, deals, prevDeals, filters }) => {
-          const k = computeKpis(deals, filters); const p = computeKpis(prevDeals, filters);
+        {({ data, deals, prevDeals, prevFilters, filters }) => {
+          const k = computeKpis(deals, filters); const p = computeKpis(prevDeals, prevFilters);
           const won = deals.filter((d) => matchesWonPeriod(d, filters));
           const pipeName = (id: number) => data.pipelines.find((x) => x.id === id)?.name ?? String(id);
           return (

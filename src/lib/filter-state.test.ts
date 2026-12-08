@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeCreationPeriod, changePipeline, scopedFilters } from "./filter-state";
+import { changeCreationPeriod, changePipeline, previousReportFilters, scopedFilters } from "./filter-state";
 
 describe("connection-scoped filters", () => {
   it("keeps an explicit all-pipelines selection instead of restoring the primary", () => {
@@ -24,4 +24,17 @@ describe("creation period", () => {
   it("selects an inclusive 30-day creation window across months", () => {
     expect(changeCreationPeriod({ stageId: 5 }, 30, new Date("2026-11-26T14:17:00Z"))).toEqual({ stageId: 5, from: "2026-10-28", to: "2026-11-26" });
   });
+});
+
+it("shifts both date windows independently for a previous-period comparison", () => {
+  expect(previousReportFilters({
+    from: "2026-11-10", to: "2026-11-12", wonFrom: "2026-12-01", wonTo: "2026-12-02", pipelineId: 3,
+  })).toEqual({
+    from: "2026-11-07", to: "2026-11-09", wonFrom: "2026-11-29", wonTo: "2026-11-30", pipelineId: 3,
+  });
+});
+
+it("skips comparisons for inverted or incomplete date windows", () => {
+  expect(previousReportFilters({ from: "2026-11-12", to: "2026-11-10" })).toBeUndefined();
+  expect(previousReportFilters({ from: "2026-11-10", to: "2026-11-12", wonTo: "2026-12-02" })).toBeUndefined();
 });

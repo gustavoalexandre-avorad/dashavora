@@ -19,9 +19,9 @@ function opsFor(type: string): { op: CustomOp; label: string }[] {
   return [{ op: "contains", label: "contém" }];
 }
 
-export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard = false, savedFilters = [], filtersLoading = false, filtersError }: {
-  data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
-  dashboard?: boolean;
+export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, savedFilters = [], filtersLoading = false, filtersError }: {
+  data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean;
+  dashboard?: "won" | "stage" | "overview";
   savedFilters?: PipedriveDealFilter[]; filtersLoading?: boolean; filtersError?: string | undefined;
 }) {
   const { filters, setFilters } = useFilters();
@@ -50,7 +50,9 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard =
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6">
+    <div aria-label="Filtros do relatório" role="group" className={dashboard
+      ? "flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3"
+      : "flex flex-wrap items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6"}>
       <Select value={String(filters.pipedriveFilterId ?? ALL)} onValueChange={(v) => setFilters(changePipedriveFilter(v === ALL ? null : Number(v)))} disabled={filtersLoading}>
         <SelectTrigger aria-label="Filtro de negócios do Pipedrive" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Filtros do Pipedrive" /></SelectTrigger>
         <SelectContent>
@@ -61,14 +63,15 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard =
         </SelectContent>
       </Select>
       {filtersError && <span role="alert" className="text-xs text-destructive">{filtersError}</span>}
-      {dashboard ? (
+      {dashboard === "overview" && (
         <Popover>
           <PopoverTrigger asChild><Button variant="outline" size="sm" className="h-8 text-xs">Período da visão geral</Button></PopoverTrigger>
           <PopoverContent align="start" className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2">{creationPeriod}</PopoverContent>
         </Popover>
-      ) : creationPeriod}
+      )}
+      {!dashboard && creationPeriod}
       <Select value={String(filters.pipelineId ?? ALL)} onValueChange={(v) => setFilters(changePipeline(filters, v === ALL ? null : Number(v)))}>
-        <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
+        <SelectTrigger aria-label="Pipeline" className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Todos os pipelines</SelectItem>
           {data.pipelines.map((p) => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
@@ -79,23 +82,23 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard =
         <SelectContent><SelectItem value={ALL}>Todas as etapas</SelectItem>{stages.map((s) => <SelectItem key={s.id} value={String(s.id)}>{s.name}</SelectItem>)}</SelectContent>
       </Select>
       <Select value={String(filters.ownerId ?? ALL)} onValueChange={(v) => setFilters({ ...filters, ownerId: v === ALL ? undefined : Number(v) })}>
-        <SelectTrigger className="h-8 w-[160px] text-xs"><SelectValue placeholder="Responsável" /></SelectTrigger>
+        <SelectTrigger aria-label="Responsável" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Responsável" /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Todos os responsáveis</SelectItem>
           {data.users.map((u) => <SelectItem key={u.id} value={String(u.id)}>{u.name}</SelectItem>)}
         </SelectContent>
       </Select>
-      <Select value={filters.status ?? ALL} onValueChange={(v) => setFilters({ ...filters, status: v === ALL ? undefined : (v as never) })}>
-        <SelectTrigger aria-label={dashboard ? "Status na visão geral e na entrada na etapa" : "Status"} className="h-8 w-[130px] text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+      {dashboard !== "won" && <Select value={filters.status ?? ALL} onValueChange={(v) => setFilters({ ...filters, status: v === ALL ? undefined : (v as never) })}>
+        <SelectTrigger aria-label="Status" className="h-8 w-[130px] text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>Todos status</SelectItem>
+          <SelectItem value={ALL}>Todos os status</SelectItem>
           <SelectItem value="open">Em aberto</SelectItem>
           <SelectItem value="won">Ganhos</SelectItem>
           <SelectItem value="lost">Perdidos</SelectItem>
         </SelectContent>
-      </Select>
+      </Select>}
       <CustomFilters fields={data.fields} deals={data.deals} />
-      {!dashboard && <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
+      {(!dashboard || dashboard === "overview") && <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
         <span className="text-xs text-muted-foreground">Data de ganho dos negócios</span>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">Ganhos de
           <Input type="date" className="h-8 w-[140px] text-xs" value={filters.wonFrom ?? ""} onChange={(e) => setFilters({ ...filters, wonFrom: e.target.value || undefined })} aria-label="Ganhos de" />
@@ -115,10 +118,10 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard =
           </span>
         );
       })}
-      <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setFilters({ pipelineId: null })}><X className="h-3.5 w-3.5" />Limpar todos</Button>
-      {filters.from && filters.to && filters.from > filters.to && <span role="alert" className="text-xs text-destructive">A data inicial deve ser anterior à final.</span>}
+      <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setFilters({ pipelineId: null, ...(dashboard === "stage" ? { wonFrom: filters.wonFrom, wonTo: filters.wonTo } : {}) })}><X className="h-3.5 w-3.5" />{dashboard === "stage" ? "Limpar filtros da barra" : "Limpar filtros"}</Button>
+      {(!dashboard || dashboard === "overview") && filters.from && filters.to && filters.from > filters.to && <span role="alert" className="text-xs text-destructive">A data inicial deve ser anterior à final.</span>}
       <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-        {data.partialSince && <span className="text-primary">Mostrando negócios deste mês; carregando o histórico…</span>}
+        {data.partialSince && <span role="status" className="text-primary">{refreshing ? "Dados parciais. Carregando histórico…" : "Exibindo dados parciais."}</span>}
         {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
         <Button size="sm" variant="outline" className="h-8" onClick={onRefresh} disabled={refreshing}>
           <RefreshCw className={refreshing ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} /> Atualizar
@@ -158,7 +161,7 @@ function CustomFilters({ fields, deals }: { fields: PipedriveData["fields"]; dea
       <PopoverTrigger asChild>
         <Button size="sm" variant="outline" className="h-8 text-xs"><SlidersHorizontal className="h-3.5 w-3.5" /> Campos</Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 space-y-3" align="start">
+      <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] space-y-3" align="start">
         <div className="text-sm font-medium">Filtrar por campo do Pipedrive</div>
         {fields.length === 0 && <p className="text-xs text-muted-foreground">Nenhum campo filtrável encontrado na conta.</p>}
         <Select value={key} onValueChange={(v) => { setKey(v); setSel([]); setText(""); const f = fields.find((x) => x.key === v); const first = f ? opsFor(f.type)[0] : undefined; if (first) setOp(first.op); }}>

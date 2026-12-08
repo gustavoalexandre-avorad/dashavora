@@ -4,11 +4,12 @@ import { SavedDashboard } from "@/components/app/SavedDashboard";
 import { DataGate } from "@/components/app/DataGate";
 import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
 import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib/metrics";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useDataset } from "@/components/app/data";
 import { DeferredSection } from "@/components/app/DeferredSection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DashboardPeriodReport } from "@/components/app/DashboardPeriodReport";
+import { FiltersBar } from "@/components/app/FiltersBar";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -16,16 +17,27 @@ export const Route = createFileRoute("/_app/dashboard")({
 });
 
 function Dashboard() {
+  const [view, setView] = useState("won");
   return (
     <>
       <PageHeader title="Painel comercial" />
       <DataGate>{(ds) => (
-        <Tabs defaultValue="won" className="space-y-4">
+        <Tabs value={view} onValueChange={setView} className="space-y-4">
           <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="won">Ganhos</TabsTrigger>
             <TabsTrigger value="stage">Entrada na etapa</TabsTrigger>
             <TabsTrigger value="overview">Visão geral</TabsTrigger>
           </TabsList>
+          <FiltersBar
+            data={ds.data}
+            fetchedAt={ds.data.fetchedAt}
+            onRefresh={ds.refresh}
+            refreshing={ds.refreshing}
+            dashboard={view === "won" ? "won" : view === "stage" ? "stage" : "overview"}
+            savedFilters={ds.savedFilters.data ?? []}
+            filtersLoading={ds.savedFilters.isLoading}
+            filtersError={ds.savedFilters.error?.message}
+          />
           <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
           <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" /></TabsContent>
           <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
@@ -35,9 +47,9 @@ function Dashboard() {
   );
 }
 function DashboardContent() {
-  const { data, deals, prevDeals, conn, filters } = useDataset();
+  const { data, deals, prevDeals, prevFilters, conn, filters } = useDataset();
   const k = useMemo(() => computeKpis(deals, filters), [deals, filters]);
-  const p = useMemo(() => computeKpis(prevDeals, filters), [prevDeals, filters]);
+  const p = useMemo(() => computeKpis(prevDeals, prevFilters), [prevDeals, prevFilters]);
   const fn = useMemo(() => data && filters.pipelineId ? funnel(deals, data.stages, filters.pipelineId) : [], [deals, data?.stages, filters.pipelineId]);
   const months = useMemo(() => byMonth(deals, filters), [deals, filters]);
   const max = Math.max(1, ...fn.map((stage) => stage.reached));
@@ -61,7 +73,7 @@ function DashboardContent() {
                 <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
               </div>
               <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
-                <Panel title="Evolução mensal" className="lg:col-span-3">
+                <Panel title="Resultados por mês de criação" className="lg:col-span-3">
                   <ResponsiveContainer width="100%" height={260}>
                     <AreaChart data={months}>
                       <CartesianGrid vertical={false} stroke="var(--border)" />

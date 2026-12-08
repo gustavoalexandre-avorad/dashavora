@@ -3,9 +3,9 @@ import { useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getPipedriveData, getPipedriveFilters, getWorkspace, type PipedriveData } from "@/lib/pipedrive.functions";
-import { applyFilters, previousPeriod, type Filters } from "@/lib/metrics";
+import { applyFilters, type Filters } from "@/lib/metrics";
 import { useAuth } from "@/hooks/useAuth";
-import { defaultFilters, scopedFilters } from "@/lib/filter-state";
+import { defaultFilters, previousReportFilters, scopedFilters } from "@/lib/filter-state";
 import { toast } from "sonner";
 import { loadDataset, saveDataset } from "@/lib/dataset-store";
 
@@ -131,10 +131,10 @@ function useSharedDataset() {
     [filters, conn?.primary_pipeline_id],
   );
   const deals = useMemo(() => (pd.data ? applyFilters(pd.data.deals, effective) : []), [pd.data, effective]);
-  const prevDeals = useMemo(() => {
-    if (!pd.data || !effective.from || !effective.to) return [];
-    return applyFilters(pd.data.deals, { ...effective, ...previousPeriod(effective.from, effective.to) });
-  }, [pd.data, effective]);
+  const prevFilters = useMemo(() => previousReportFilters(effective), [effective]);
+  const prevDeals = useMemo(() => (
+    pd.data && prevFilters ? applyFilters(pd.data.deals, prevFilters) : []
+  ), [pd.data, prevFilters]);
   const refresh = useCallback(async () => {
     if (!conn) return;
     setManualRefreshing(true);
@@ -158,6 +158,7 @@ function useSharedDataset() {
     filterMetadata: pd.data ?? qc.getQueryData<PipedriveData>(["pipedrive", conn?.id, user?.id]),
     deals,
     prevDeals,
+    prevFilters,
     filters: effective,
     refresh,
   };

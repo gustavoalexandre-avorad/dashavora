@@ -19,8 +19,8 @@ const deals: Deal[] = [
   { ...olderWin, id: 3, title: "Outra etapa", status: "open", stageId: 2, wonTime: null },
 ];
 
-function setup(mode: "won" | "stage", filters: object) {
-  context.useDataset.mockReturnValue({ data: { deals, companyDomain: null, stages: [] } });
+function setup(mode: "won" | "stage", filters: object, data = deals) {
+  context.useDataset.mockReturnValue({ data: { deals: data, companyDomain: null, stages: [] } });
   context.useFilters.mockReturnValue({ filters: { from: "2026-11-01", ...filters }, setFilters: vi.fn() });
   render(<DashboardPeriodReport mode={mode} />);
 }
@@ -30,6 +30,14 @@ it("shows only won deals even when they were created before the general period",
   expect(screen.getByText("Venda de setembro")).toBeInTheDocument();
   expect(screen.queryByText("Sem mudança registrada")).toBeNull();
   expect(screen.getByLabelText("De")).toHaveValue("");
+});
+
+it("displays amounts and totals in their own currencies", () => {
+  setup("won", {}, [
+    { ...olderWin, currency: "BRL", value: 100.25 },
+    { ...olderWin, id: 2, currency: "USD", value: 250.5 },
+  ]);
+  expect(screen.getAllByText(/R\$\s*100,25.*US\$\s*250,50/)).toHaveLength(2);
 });
 
 it("uses stage and last recorded change with inclusive dates", () => {
