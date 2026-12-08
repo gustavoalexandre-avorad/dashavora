@@ -1,0 +1,42 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { Deal } from "@/lib/metrics";
+import { DashboardPeriodReport } from "./DashboardPeriodReport";
+
+const context = vi.hoisted(() => ({ useDataset: vi.fn(), useFilters: vi.fn() }));
+vi.mock("./data", () => ({ ...context, dealUrl: () => undefined }));
+afterEach(cleanup);
+
+const olderWin: Deal = {
+  id: 1, title: "Venda de setembro", value: 150, status: "won", stageId: 1, pipelineId: 1,
+  ownerId: 1, ownerName: "Ana", addTime: "2026-09-01", wonTime: "2026-11-08",
+  stageChangeTime: "2026-11-07", lostReason: null, activitiesCount: 0,
+  orgName: null, personName: null, custom: {},
+};
+const deals: Deal[] = [
+  olderWin,
+  { ...olderWin, id: 2, title: "Sem mudança registrada", status: "open", addTime: "2026-11-07", wonTime: null, stageChangeTime: null },
+  { ...olderWin, id: 3, title: "Outra etapa", status: "open", stageId: 2, wonTime: null },
+];
+
+function setup(mode: "won" | "stage", filters: object) {
+  context.useDataset.mockReturnValue({ data: { deals, companyDomain: null, stages: [] } });
+  context.useFilters.mockReturnValue({ filters: { from: "2026-11-01", ...filters }, setFilters: vi.fn() });
+  render(<DashboardPeriodReport mode={mode} />);
+}
+
+it("shows only won deals even when they were created before the general period", () => {
+  setup("won", { status: "open" });
+  expect(screen.getByText("Venda de setembro")).toBeInTheDocument();
+  expect(screen.queryByText("Sem mudança registrada")).toBeNull();
+  expect(screen.getByLabelText("De")).toHaveValue("");
+});
+
+it("uses stage and last recorded change with inclusive dates", () => {
+  setup("stage", { stageId: 1 });
+  fireEvent.change(screen.getByLabelText("De"), { target: { value: "2026-11-07" } });
+  fireEvent.change(screen.getByLabelText("Até"), { target: { value: "2026-11-07" } });
+  expect(screen.getByText("Venda de setembro")).toBeInTheDocument();
+  expect(screen.queryByText("Sem mudança registrada")).toBeNull();
+  expect(screen.queryByText("Outra etapa")).toBeNull();
+});

@@ -22,7 +22,8 @@ export function findFunnelStages(stages: Stage[], pipelineId: number): FunnelSta
 /** Deals in the period by creation date or by the date of their last stage change. */
 export function dealsForBasis(deals: Deal[], basis: FunnelBasis, from?: string, to?: string): Deal[] {
   return deals.filter((d) => {
-    const raw = basis === "created" ? d.addTime : d.stageChangeTime ?? d.addTime;
+    const raw = basis === "created" ? d.addTime : d.stageChangeTime;
+    if (!raw || !Number.isFinite(Date.parse(raw))) return false;
     const day = raw.slice(0, 10);
     return (!from || day >= from) && (!to || day <= to);
   });

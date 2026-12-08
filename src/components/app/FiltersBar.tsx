@@ -19,26 +19,17 @@ function opsFor(type: string): { op: CustomOp; label: string }[] {
   return [{ op: "contains", label: "contém" }];
 }
 
-export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipelineId, savedFilters = [], filtersLoading = false, filtersError }: {
+export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard = false, savedFilters = [], filtersLoading = false, filtersError }: {
   data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
+  dashboard?: boolean;
   savedFilters?: PipedriveDealFilter[]; filtersLoading?: boolean; filtersError?: string | undefined;
 }) {
   const { filters, setFilters } = useFilters();
   const periodId = useMemo(() => !filters.from && !filters.to ? ALL : filters.from === currentMonth().from && filters.to === currentMonth().to ? "month" : PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
   const stages = data.stages.filter((s) => !filters.pipelineId || s.pipelineId === filters.pipelineId).sort((a, b) => a.order - b.order);
 
-  return (
-    <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
-      <Select value={String(filters.pipedriveFilterId ?? ALL)} onValueChange={(v) => setFilters(changePipedriveFilter(v === ALL ? null : Number(v)))} disabled={filtersLoading}>
-        <SelectTrigger aria-label="Filtro de negócios do Pipedrive" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Filtros do Pipedrive" /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value={ALL}>{filtersLoading ? "Carregando filtros…" : "Sem filtro do Pipedrive"}</SelectItem>
-          {filters.pipedriveFilterId && !savedFilters.some((f) => f.id === filters.pipedriveFilterId) && <SelectItem value={String(filters.pipedriveFilterId)}>Filtro #{filters.pipedriveFilterId}</SelectItem>}
-          {savedFilters.map((f) => <SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>)}
-          {!filtersLoading && savedFilters.length === 0 && <SelectItem value="__empty" disabled>Nenhum filtro salvo</SelectItem>}
-        </SelectContent>
-      </Select>
-      {filtersError && <span role="alert" className="text-xs text-destructive">{filtersError}</span>}
+  const creationPeriod = (
+    <>
       <span className="text-xs text-muted-foreground">Data de criação dos negócios</span>
       <Select value={periodId} onValueChange={(v) => { if (v === ALL) { setFilters(changeCreationPeriod(filters, null)); return; } if (v === "month") { setFilters({ ...filters, ...currentMonth() }); return; } const p = PERIODS.find((x) => x.id === v); if (p) setFilters(changeCreationPeriod(filters, p.days)); }}>
         <SelectTrigger aria-label="Período de criação" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>
@@ -55,6 +46,27 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
       <label className="flex items-center gap-2 text-xs text-muted-foreground">Até
         <Input type="date" className="h-8 w-[140px] text-xs" value={filters.to ?? ""} onChange={(e) => setFilters({ ...filters, to: e.target.value || undefined })} aria-label="Criados até" />
       </label>
+    </>
+  );
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6">
+      <Select value={String(filters.pipedriveFilterId ?? ALL)} onValueChange={(v) => setFilters(changePipedriveFilter(v === ALL ? null : Number(v)))} disabled={filtersLoading}>
+        <SelectTrigger aria-label="Filtro de negócios do Pipedrive" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Filtros do Pipedrive" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>{filtersLoading ? "Carregando filtros…" : "Sem filtro do Pipedrive"}</SelectItem>
+          {filters.pipedriveFilterId && !savedFilters.some((f) => f.id === filters.pipedriveFilterId) && <SelectItem value={String(filters.pipedriveFilterId)}>Filtro #{filters.pipedriveFilterId}</SelectItem>}
+          {savedFilters.map((f) => <SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>)}
+          {!filtersLoading && savedFilters.length === 0 && <SelectItem value="__empty" disabled>Nenhum filtro salvo</SelectItem>}
+        </SelectContent>
+      </Select>
+      {filtersError && <span role="alert" className="text-xs text-destructive">{filtersError}</span>}
+      {dashboard ? (
+        <Popover>
+          <PopoverTrigger asChild><Button variant="outline" size="sm" className="h-8 text-xs">Período da visão geral</Button></PopoverTrigger>
+          <PopoverContent align="start" className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2">{creationPeriod}</PopoverContent>
+        </Popover>
+      ) : creationPeriod}
       <Select value={String(filters.pipelineId ?? ALL)} onValueChange={(v) => setFilters(changePipeline(filters, v === ALL ? null : Number(v)))}>
         <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
         <SelectContent>
@@ -74,7 +86,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
         </SelectContent>
       </Select>
       <Select value={filters.status ?? ALL} onValueChange={(v) => setFilters({ ...filters, status: v === ALL ? undefined : (v as never) })}>
-        <SelectTrigger className="h-8 w-[130px] text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+        <SelectTrigger aria-label={dashboard ? "Status na visão geral e na entrada na etapa" : "Status"} className="h-8 w-[130px] text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>Todos status</SelectItem>
           <SelectItem value="open">Em aberto</SelectItem>
@@ -83,7 +95,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
         </SelectContent>
       </Select>
       <CustomFilters fields={data.fields} deals={data.deals} />
-      <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
+      {!dashboard && <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
         <span className="text-xs text-muted-foreground">Data de ganho dos negócios</span>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">Ganhos de
           <Input type="date" className="h-8 w-[140px] text-xs" value={filters.wonFrom ?? ""} onChange={(e) => setFilters({ ...filters, wonFrom: e.target.value || undefined })} aria-label="Ganhos de" />
@@ -93,7 +105,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
         </label>
         {(filters.wonFrom || filters.wonTo) && <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Limpar datas de ganho" title="Limpar datas de ganho" onClick={() => setFilters({ ...filters, wonFrom: undefined, wonTo: undefined })}><X className="h-3.5 w-3.5" /></Button>}
         {filters.wonFrom && filters.wonTo && filters.wonFrom > filters.wonTo && <span role="alert" className="text-xs text-destructive">A data inicial de ganho deve ser anterior à final.</span>}
-      </div>
+      </div>}
       {(filters.custom ?? []).map((c, i) => {
         const f = data.fields.find((x) => x.key === c.key);
         return (

@@ -56,7 +56,7 @@ function Activities() {
     void loadDataset<ActivityData>(userId, `activities:${conn}`).then((data) => { if (active) setStored(data); });
     return () => { active = false; };
   }, [userId, conn]);
-  const q = useQuery({
+  const q = useQuery<ActivityData>({
     queryKey: ["activities", conn, userId],
     enabled: !!conn && !!userId,
     staleTime: 120000,

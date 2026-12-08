@@ -7,6 +7,8 @@ import { brl, byMonth, computeKpis, funnel, num, pct, reachedStage } from "@/lib
 import { useMemo } from "react";
 import { useDataset } from "@/components/app/data";
 import { DeferredSection } from "@/components/app/DeferredSection";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DashboardPeriodReport } from "@/components/app/DashboardPeriodReport";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -16,8 +18,19 @@ export const Route = createFileRoute("/_app/dashboard")({
 function Dashboard() {
   return (
     <>
-      <PageHeader title="Visão Geral" description="Negócios criados no período e seu estado atual, comparados à safra anterior." />
-      <DataGate>{() => <DashboardContent />}</DataGate>
+      <PageHeader title="Painel comercial" />
+      <DataGate>{(ds) => (
+        <Tabs defaultValue="won" className="space-y-4">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
+            <TabsTrigger value="won">Ganhos</TabsTrigger>
+            <TabsTrigger value="stage">Entrada na etapa</TabsTrigger>
+            <TabsTrigger value="overview">Visão geral</TabsTrigger>
+          </TabsList>
+          <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
+          <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" /></TabsContent>
+          <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
+        </Tabs>
+      )}</DataGate>
     </>
   );
 }

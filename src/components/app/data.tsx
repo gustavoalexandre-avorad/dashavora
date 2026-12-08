@@ -36,7 +36,7 @@ export function usePipedrive(connectionId: string | undefined, enabled = true, f
     void loadDataset<PipedriveData>(userId, connectionId).then((data) => { if (active) setStored({ key: `${userId}:${connectionId}`, data }); });
     return () => { active = false; };
   }, [userId, connectionId, filterId]);
-  return useQuery({
+  return useQuery<PipedriveData>({
     queryKey: ["pipedrive", connectionId, userId, ...(filterId ? [filterId] : [])],
     queryFn: async ({ signal }) => {
       if (!connectionId || !userId) throw new Error("Conexão não selecionada");

@@ -22,8 +22,14 @@ describe("crc funnel", () => {
     expect(r.rates.attended).toBe(0.5);
   });
   it("filters by last stage change instead of creation date", () => {
-    const d = [deal(1, 1, "open", "2026-09-01", "2026-11-10")];
-    expect(dealsForBasis(d, "created", "2026-11-01", "2026-11-30")).toHaveLength(0);
-    expect(dealsForBasis(d, "stageChange", "2026-11-01", "2026-11-30")).toHaveLength(1);
+    const d = [
+      deal(1, 1, "open", "2026-09-01", "2026-11-10 23:59:59"),
+      deal(2, 1, "open", "2026-11-10"),
+      deal(3, 1, "open", "2026-11-10", "invalid"),
+      deal(4, 1, "open", "2026-11-10", "2026-11-11 00:00:00"),
+    ];
+    expect(dealsForBasis(d, "created", "2026-11-10", "2026-11-10").map(({ id }) => id)).toEqual([2, 3, 4]);
+    expect(dealsForBasis(d, "stageChange", "2026-11-10", "2026-11-10").map(({ id }) => id)).toEqual([1]);
+    expect(dealsForBasis(d, "stageChange").map(({ id }) => id)).toEqual([1, 4]);
   });
 });
