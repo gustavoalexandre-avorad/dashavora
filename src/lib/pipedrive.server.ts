@@ -1,9 +1,10 @@
 import { encrypt, decrypt } from "./crypto.server";
 import { createShortCache } from "./short-cache";
-import type { PipedriveData } from "./pipedrive.functions";
+import type { PipedriveData, PipedriveDealFilter } from "./pipedrive.functions";
 import { pipedriveUrl, remainingReadTime, READ_BUDGET_MS } from "./provider-policy";
 
 export const datasetCache = createShortCache<PipedriveData>(60_000);
+export const dealFiltersCache = createShortCache<PipedriveDealFilter[]>(60_000);
 
 export function pipedriveConfig() {
   const clientId = process.env["PIPEDRIVE_CLIENT_ID"];

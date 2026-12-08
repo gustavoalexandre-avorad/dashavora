@@ -6,9 +6,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { CustomFilter, CustomOp } from "@/lib/metrics";
-import type { PipedriveData } from "@/lib/pipedrive.functions";
+import type { PipedriveData, PipedriveDealFilter } from "@/lib/pipedrive.functions";
 import { PERIODS, useFilters } from "./data";
-import { changeCreationPeriod, changePipeline, currentMonth, localDay } from "@/lib/filter-state";
+import { changeCreationPeriod, changePipeline, changePipedriveFilter, currentMonth, localDay } from "@/lib/filter-state";
 
 const ALL = "__all";
 const daysAgo = (n: number) => { const d = new Date(); return localDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n)); };
@@ -19,8 +19,9 @@ function opsFor(type: string): { op: CustomOp; label: string }[] {
   return [{ op: "contains", label: "contém" }];
 }
 
-export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipelineId }: {
+export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipelineId, savedFilters = [], filtersLoading = false, filtersError }: {
   data: PipedriveData; fetchedAt?: string | undefined; onRefresh: () => void; refreshing: boolean; primaryPipelineId?: number | null | undefined;
+  savedFilters?: PipedriveDealFilter[]; filtersLoading?: boolean; filtersError?: string | undefined;
 }) {
   const { filters, setFilters } = useFilters();
   const periodId = useMemo(() => !filters.from && !filters.to ? ALL : filters.from === currentMonth().from && filters.to === currentMonth().to ? "month" : PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
@@ -28,6 +29,16 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, primaryPipe
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-b bg-background/80 px-6 py-3 backdrop-blur">
+      <Select value={String(filters.pipedriveFilterId ?? ALL)} onValueChange={(v) => setFilters(changePipedriveFilter(v === ALL ? null : Number(v)))} disabled={filtersLoading}>
+        <SelectTrigger aria-label="Filtro de negócios do Pipedrive" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Filtros do Pipedrive" /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value={ALL}>{filtersLoading ? "Carregando filtros…" : "Sem filtro do Pipedrive"}</SelectItem>
+          {filters.pipedriveFilterId && !savedFilters.some((f) => f.id === filters.pipedriveFilterId) && <SelectItem value={String(filters.pipedriveFilterId)}>Filtro #{filters.pipedriveFilterId}</SelectItem>}
+          {savedFilters.map((f) => <SelectItem key={f.id} value={String(f.id)}>{f.name}</SelectItem>)}
+          {!filtersLoading && savedFilters.length === 0 && <SelectItem value="__empty" disabled>Nenhum filtro salvo</SelectItem>}
+        </SelectContent>
+      </Select>
+      {filtersError && <span role="alert" className="text-xs text-destructive">{filtersError}</span>}
       <span className="text-xs text-muted-foreground">Data de criação dos negócios</span>
       <Select value={periodId} onValueChange={(v) => { if (v === ALL) { setFilters(changeCreationPeriod(filters, null)); return; } if (v === "month") { setFilters({ ...filters, ...currentMonth() }); return; } const p = PERIODS.find((x) => x.id === v); if (p) setFilters(changeCreationPeriod(filters, p.days)); }}>
         <SelectTrigger aria-label="Período de criação" className="h-8 w-[160px] text-xs"><SelectValue placeholder="Período" /></SelectTrigger>

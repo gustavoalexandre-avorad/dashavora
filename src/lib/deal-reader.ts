@@ -58,5 +58,5 @@ export async function readAllRecords<T extends RawDeal>(
   return pages;
 }
 
-export const readAllDeals = <T extends RawDeal>(read: (path: string, params: Params) => Promise<DealPage<T>>, consume: (rows: T[]) => void, now = Date.now(), since?: string) =>
-  readAllRecords(read, consume, { paths: ["/deals", "/deals/archived"], params: { include_fields: "done_activities_count", include_option_labels: "true", ...(since ? { updated_since: since } : {}) }, now });
+export const readAllDeals = <T extends RawDeal>(read: (path: string, params: Params) => Promise<DealPage<T>>, consume: (rows: T[]) => void, now = Date.now(), since?: string, filterId?: number) =>
+  readAllRecords(read, consume, { paths: ["/deals", "/deals/archived"], params: { include_fields: "done_activities_count", include_option_labels: "true", ...(since ? { updated_since: since } : {}), ...(filterId ? { filter_id: filterId } : {}) }, now });

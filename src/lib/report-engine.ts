@@ -14,6 +14,7 @@ export const reportSchema = z.object({
   view: z.enum(["bar", "table", "line", "area", "kpi", "matrix"]).default("bar"),
   filters: z
     .object({
+      pipedriveFilterId: z.number().int().positive().optional(),
       from: z.string().optional(),
       to: z.string().optional(),
       wonFrom: z.string().optional(),

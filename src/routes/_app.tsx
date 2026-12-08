@@ -55,7 +55,8 @@ function Shell() {
   useEffect(() => {
     if (withdrawn) navigate({ to: firstVisible, replace: true });
   }, [withdrawn, firstVisible, navigate]);
-  const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin") && ds.data;
+  const filterData = ds.data ?? ds.filterMetadata;
+  const showFilters = !["/conexoes", "/configuracoes"].includes(pathname) && !pathname.startsWith("/admin");
   const isAdmin = ds.ws.data?.platformAdmin ?? false;
   const nav2 = isAdmin ? [...NAV2, ...account] : account;
 
@@ -91,9 +92,9 @@ function Shell() {
             <Link key={n.to} to={n.to} className={cn("whitespace-nowrap rounded-md px-2.5 py-1 text-xs", pathname === n.to ? "bg-accent text-accent-foreground" : "text-muted-foreground")}>{n.label}</Link>
           ))}
         </div>
-        {showFilters && ds.data && (
+        {showFilters && filterData && (
           <div className="sticky top-0 z-10">
-            <FiltersBar data={ds.data} fetchedAt={ds.data.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} primaryPipelineId={ds.conn?.primary_pipeline_id} />
+            <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} primaryPipelineId={ds.conn?.primary_pipeline_id} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
           </div>
         )}
         <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-6">{withdrawn ? null : <Outlet />}</main>

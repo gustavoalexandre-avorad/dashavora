@@ -137,7 +137,25 @@ export interface PipedriveData {
   truncated: boolean;
   partialSince?: string | null;
   companyDomain: string | null;
+  filterId?: number;
 }
+
+export interface PipedriveDealFilter { id: number; name: string }
+
+export const getPipedriveFilters = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ connectionId: z.string().uuid() }))
+  .handler(async ({ context, data }): Promise<PipedriveDealFilter[]> => {
+    const { data: conn, error } = await context.supabase.from("pipedrive_connections").select("id,api_domain").eq("id", data.connectionId).maybeSingle();
+    if (error || !conn?.api_domain) throw new Error("Conexão não encontrada ou sem permissão.");
+    const apiDomain = conn.api_domain;
+    const { getAccess, pdGet, dealFiltersCache } = await import("./pipedrive.server");
+    return dealFiltersCache.get(conn.id, async () => {
+      const access = await getAccess(conn.id, apiDomain);
+      const response = await pdGet<{ data: PipedriveDealFilter[] | null }>(access, "/filters", { type: "deals" });
+      return (response.data ?? []).map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    });
+  });
 
 const FILTERABLE = new Set(["enum", "set", "varchar", "varchar_auto", "text", "double", "monetary", "date", "user", "int", "phone"]);
 
@@ -165,14 +183,14 @@ export const getPipedriveMetadata = createServerFn({ method: "GET" })
 
 export const getPipedriveData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ connectionId: z.string().uuid(), force: z.boolean().optional(), since: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional() }))
+  .inputValidator(z.object({ connectionId: z.string().uuid(), force: z.boolean().optional(), filterId: z.number().int().positive().optional(), since: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/).optional() }))
   .handler(async ({ context, data }): Promise<Response> => {
     // RLS confirms the caller belongs to the connection's organization.
     const { data: conn } = await context.supabase.from("pipedrive_connections").select("id,organization_id,api_domain,company_domain").eq("id", data.connectionId).maybeSingle();
     if (!conn || !conn.api_domain) throw new Error("Conexão não encontrada ou sem permissão.");
     const apiDomain = conn.api_domain;
     const { getAccess, pdGet, datasetCache } = await import("./pipedrive.server");
-    const dataset = await datasetCache.get(`${conn.organization_id}:${conn.id}${data.since ? `:since:${data.since}` : ""}`, async (): Promise<PipedriveData> => {
+    const dataset = await datasetCache.get(`${conn.organization_id}:${conn.id}${data.filterId ? `:filter:${data.filterId}` : ""}${data.since ? `:since:${data.since}` : ""}`, async (): Promise<PipedriveData> => {
     const started = Date.now();
     const { READ_BUDGET_MS } = await import("./provider-policy");
     const deadline = started + READ_BUDGET_MS;
@@ -253,6 +271,7 @@ export const getPipedriveData = createServerFn({ method: "GET" })
       } },
       Date.now(),
       data.since,
+      data.filterId,
     );
 
     if (!data.since) await context.supabase.from("pipedrive_connections").update({ last_synced_at: new Date().toISOString() }).eq("id", conn.id);
@@ -269,6 +288,7 @@ export const getPipedriveData = createServerFn({ method: "GET" })
       truncated,
       partialSince: data.since ?? null,
       companyDomain: conn.company_domain,
+      ...(data.filterId ? { filterId: data.filterId } : {}),
     };
     }, data.force);
     const started = Date.now();

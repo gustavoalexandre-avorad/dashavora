@@ -38,7 +38,7 @@ use the editor.
 - Platform admins select active client dashboards through user preferences and additive SELECT-only RLS policies; keep client roles nullable without artificial memberships. Why: grant cross-client panel reading without expanding management rights or exposing others' private reports.
 - Pipedrive is the source of truth: deals/stages/users/fields are read live via `src/lib/pipedrive.functions.ts`, never replicated into the database. Why: spec forbids a second CRM.
 - Pipedrive OAuth tokens live only in `pipedrive_tokens` (no client grants), AES-GCM encrypted with TOKEN_ENCRYPTION_KEY. Why: tokens must never reach the browser.
-- Metrics are pure functions in `src/lib/metrics.ts` (tested), computed client-side over the fetched dataset so filters don't trigger new API calls. Why: respect Pipedrive rate limits.
+- Local filters use pure client metrics; saved Pipedrive filters use authorized filter_id reads and separate query/cache keys. Why: preserve provider conditions without stale cross-filter totals.
 - Metric definitions and aggregation live in `src/lib/semantic-metrics.ts`, reused by existing KPI/group adapters; undefined denominators return null and IDs/options are deduplicated. Why: keep identical measures consistent across views without inventing missing data.
 - Org isolation is enforced by RLS via `is_org_member`/`org_role_of`; platform admin role lives in `user_roles`.
 - The shared dataset provider computes filtered records once and resets connection-specific state through a scope key; explicit null means all pipelines, preventing implicit fallback.

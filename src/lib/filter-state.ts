@@ -20,6 +20,11 @@ export function changePipeline(filters: Filters, pipelineId: number | null): Fil
   return { ...filters, pipelineId, stageId: undefined };
 }
 
+/** Selecting a provider filter starts with its exact base, without implicit month/pipeline bounds. */
+export function changePipedriveFilter(filterId: number | null): Filters {
+  return { pipelineId: null, ...(filterId === null ? {} : { pipedriveFilterId: filterId }) };
+}
+
 export function changeCreationPeriod(filters: Filters, days: number | null, now = new Date()): Filters {
   const { from: _from, to: _to, ...remaining } = filters;
   if (days === null) return remaining;

@@ -38,6 +38,7 @@ export interface CustomFilter {
 }
 
 export interface Filters {
+  pipedriveFilterId?: number | undefined;
   pipelineId?: number | null | undefined;
   stageId?: number | undefined;
   ownerId?: number | undefined;
