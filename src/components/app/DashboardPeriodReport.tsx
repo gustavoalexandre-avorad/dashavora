@@ -6,10 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { dealsForBasis } from "@/lib/crc-funnel";
 import { applyFilters, customValueToKeys, groupBuckets, groupBy, num } from "@/lib/metrics";
 import { dashboardTimeline } from "@/lib/dashboard-period";
+import { recordedStageEntries } from "@/lib/stage-history";
 import { currentMonth } from "@/lib/filter-state";
 import { matchesWonPeriod } from "@/lib/semantic-metrics";
 import { dealUrl, useDataset, useFilters } from "./data";
 import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
+import { useStageHistory } from "./use-stage-history";
 
 const PAGE_SIZE = 25;
 const formatDay = (value?: string | null) =>
@@ -22,11 +24,14 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
   const { filters, setFilters } = useFilters();
   const [stagePeriod, setStagePeriod] = useState<{ from?: string | undefined; to?: string | undefined }>({});
   const [breakdown, setBreakdown] = useState(financial ? "owner" : "source");
+  const [stageBasis, setStageBasis] = useState("latest");
   const [pagination, setPagination] = useState({ filters, page: 0 });
   const isWon = mode === "won";
   const from = isWon ? filters.wonFrom : stagePeriod.from;
   const to = isWon ? filters.wonTo : stagePeriod.to;
   const invalid = Boolean(from && to && from > to);
+  const historical = !isWon && stageBasis === "history";
+  const history = useStageHistory(conn?.id, historical && Boolean(conn?.webhook_id) && !invalid, from, to);
 
   const setPage = (page: number) => setPagination({ filters, page });
 
@@ -40,25 +45,28 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
     if (!data || invalid) return [];
     const base = applyFilters(data.deals, {
       ...filters,
+      ...(historical ? { pipelineId: undefined, stageId: undefined } : {}),
       from: undefined,
       to: undefined,
       status: isWon ? "won" : filters.status,
     });
     const matching = isWon
       ? base.filter((deal) => matchesWonPeriod(deal, { wonFrom: from, wonTo: to }))
-      : dealsForBasis(base, "stageChange", from, to);
+      : historical
+        ? recordedStageEntries(history.data ?? [], base, data.stages, filters, from, to)
+        : dealsForBasis(base, "stageChange", from, to);
     return matching.sort((a, b) => {
       const aDate = isWon ? a.wonTime : a.stageChangeTime;
       const bDate = isWon ? b.wonTime : b.stageChangeTime;
       return (bDate ?? "").localeCompare(aDate ?? "") || a.id - b.id;
     });
-  }, [data, filters, from, to, invalid, isWon]);
+  }, [data, filters, from, to, invalid, isWon, historical, history.data]);
   const stages = useMemo(() => new Map(data?.stages.map((stage) => [stage.id, stage.name])), [data?.stages]);
   const stageOptions = useMemo(() => data?.stages
     .filter((stage) => !filters.pipelineId || stage.pipelineId === filters.pipelineId)
     .sort((a, b) => a.order - b.order) ?? [], [data?.stages, filters.pipelineId]);
   const currencies = useMemo(() => isWon ? groupBy(rows, (deal) => currencyCode(deal.currency)) : [], [isWon, rows]);
-  const timeline = useMemo(() => dashboardTimeline(rows, mode, from, to), [rows, mode, from, to]);
+  const timeline = useMemo(() => dashboardTimeline(rows, mode, historical ? undefined : from, to), [rows, mode, historical, from, to]);
   const peak = Math.max(1, ...timeline.map(({ count }) => count));
   const source = data?.fields?.find((field) => field.key === conn?.source_field_key)
     ?? data?.fields?.find((field) => field.key === "origin" || field.key === "channel");
@@ -91,9 +99,21 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
       <Panel title={isWon ? "Período de ganho" : "Data de entrada na etapa"}>
         <p className="mb-3 text-sm text-muted-foreground">
           {isWon ? "Negócios ganhos, de qualquer data de criação. Preencha as datas para restringir o período de ganho."
-            : "A data corresponde à última mudança registrada no Pipedrive para a etapa atual."}
+            : historical
+              ? "O histórico usa os eventos recebidos após a ativação da coleta. Os filtros de responsável e status usam os dados atuais do negócio."
+              : "A data corresponde à última mudança registrada no Pipedrive para a etapa atual."}
         </p>
         <div className="flex flex-wrap items-end gap-2">
+          {!isWon && <div className="grid min-w-0 basis-full gap-1 text-xs font-medium sm:basis-52">
+            <label htmlFor="dashboard-stage-basis">Consultar</label>
+            <Select value={stageBasis} onValueChange={(basis) => { setStageBasis(basis); setPage(0); }}>
+              <SelectTrigger id="dashboard-stage-basis"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="latest">Última mudança</SelectItem>
+                <SelectItem value="history">Histórico registrado</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>}
           {!isWon && <div className="grid min-w-0 basis-full gap-1 text-xs font-medium sm:basis-52">
             <label htmlFor="dashboard-stage">Etapa</label>
             <Select value={String(filters.stageId ?? "all")} onValueChange={(stage) => setFilters({ ...filters, stageId: stage === "all" ? undefined : Number(stage) })}>
@@ -118,7 +138,11 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
         </div>
         {invalid && <p role="alert" className="mt-2 text-sm text-destructive">A data final deve ser igual ou posterior à inicial.</p>}
       </Panel>
-      {!invalid && <>
+      {historical && !conn?.webhook_id && <Panel><p className="text-sm text-muted-foreground">Ative a coleta de eventos em <Link className="underline" to="/conexoes">Conexões</Link> para começar a registrar o histórico.</p></Panel>}
+      {historical && history.isLoading && <p role="status" className="text-sm text-muted-foreground">Carregando as entradas registradas…</p>}
+      {historical && history.isError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar o histórico. <Button variant="outline" size="sm" onClick={() => void history.refetch()}>Tentar novamente</Button></p>}
+      {historical && history.isSuccess && !rows.length && <Panel><p className="text-sm text-muted-foreground">Nenhuma mudança com etapa anterior e etapa de destino foi encontrada neste recorte.</p></Panel>}
+      {!invalid && (!historical || (history.isSuccess && rows.length > 0)) && <>
         {isWon && <div className="grid gap-3 sm:grid-cols-3">
           <KpiCard label="Negócios ganhos" value={num(rows.length)} hint={from || to ? "No período selecionado" : "Sem período de ganho"} />
           <KpiCard label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Valor comercial dos negócios" />
@@ -128,7 +152,9 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
           <Panel title={isWon ? "Fechamentos por mês" : "Entradas registradas por dia"}>
             {timeline.length ? <>
               <p className="mb-3 text-xs text-muted-foreground">
-                {isWon ? "Até os últimos 12 meses do recorte, pela data do ganho." : "Até os últimos 14 dias do recorte, pela última mudança para a etapa atual."}
+                {isWon ? "Até os últimos 12 meses do recorte, pela data do ganho."
+                  : historical ? "Até 14 dias no recorte. Reentradas na mesma etapa contam como novos eventos."
+                  : "Até os últimos 14 dias do recorte, pela última mudança para a etapa atual."}
               </p>
               <ul className={isWon ? "grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-x-5 gap-y-2 sm:grid-cols-2"}>
                 {timeline.map(({ date, count }) => (
@@ -166,13 +192,13 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
             </> : <p className="text-sm text-muted-foreground">Mapeie o campo de origem em <Link className="font-medium text-primary underline" to="/conexoes">Conexões</Link>.</p>}
           </Panel>}
         </div>
-        <Panel title={isWon ? "Negócios ganhos" : "Negócios por data de entrada"} action={<span className="text-xs text-muted-foreground">{num(rows.length)} negócios</span>}>
+        <Panel title={isWon ? "Negócios ganhos" : "Negócios por data de entrada"} action={<span className="text-xs text-muted-foreground">{num(rows.length)} {historical ? "entradas" : "negócios"}</span>}>
           <SimpleTable
             rows={rows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)}
             empty={isWon ? "Nenhum negócio ganho para os filtros selecionados." : "Nenhum negócio com entrada registrada para os filtros selecionados."}
             cols={[
               { label: "Negócio", cell: (deal) => <div className="min-w-36 max-w-80 whitespace-normal break-words"><ExtLink href={dealUrl(data?.companyDomain, deal.id)}>{deal.title}</ExtLink></div> },
-              { label: "Etapa atual", cell: (deal) => stages.get(deal.stageId) ?? "—" },
+              { label: historical ? "Etapa de destino" : "Etapa atual", cell: (deal) => stages.get(deal.stageId) ?? "—" },
               { label: "Responsável", cell: (deal) => deal.ownerName || "—" },
               ...(isWon && source ? [{ label: "Captação", cell: (deal: (typeof rows)[number]) => customValueToKeys(deal.custom[source.key] ?? null)?.join(", ") || "—" }] : []),
               { label: isWon ? "Data de ganho" : "Data de entrada", cell: (deal) => formatDay(isWon ? deal.wonTime : deal.stageChangeTime) },

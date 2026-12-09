@@ -6,6 +6,7 @@ import { DashboardPeriodReport } from "./DashboardPeriodReport";
 
 const context = vi.hoisted(() => ({ useDataset: vi.fn(), useFilters: vi.fn() }));
 vi.mock("./data", () => ({ ...context, dealUrl: () => undefined }));
+vi.mock("./use-stage-history", () => ({ useStageHistory: () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => children }));
 afterEach(cleanup);
 
