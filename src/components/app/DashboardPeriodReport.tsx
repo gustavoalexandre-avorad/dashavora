@@ -31,7 +31,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
   const to = isWon ? filters.wonTo : stagePeriod.to;
   const invalid = Boolean(from && to && from > to);
   const historical = !isWon && stageBasis === "history";
-  const history = useStageHistory(conn?.id, historical && Boolean(conn?.webhook_id) && !invalid, from, to);
+  const history = useStageHistory(conn?.id, historical && Boolean(conn?.webhook_id) && !invalid, from, to, filters.stageId);
 
   const setPage = (page: number) => setPagination({ filters, page });
 
