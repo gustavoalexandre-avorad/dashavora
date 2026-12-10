@@ -1,4 +1,4 @@
-import { applyFilters, customValueToKeys, groupBuckets, groupBy, type Deal, type Filters } from "./metrics";
+import { applyFilters, customValueToKeys, groupBuckets, groupBy, previousPeriod, type Deal, type Filters } from "./metrics";
 import { matchesWonPeriod } from "./semantic-metrics";
 
 const DAY_MS = 86_400_000;
@@ -12,6 +12,10 @@ export function clinicManagement(deals: Deal[], filters: Filters, today: string,
     return (!filters.from || date >= filters.from) && (!filters.to || date <= filters.to);
   });
   const wins = scope.filter((deal) => matchesWonPeriod(deal, filters));
+  const { wonFrom, wonTo } = filters;
+  const previous = wonFrom && wonTo && wonFrom <= wonTo && Number.isFinite(dayIndex(wonFrom)) && Number.isFinite(dayIndex(wonTo))
+    ? previousPeriod(wonFrom, wonTo) : undefined;
+  const priorWins = previous ? scope.filter((deal) => matchesWonPeriod(deal, { wonFrom: previous.from, wonTo: previous.to })) : [];
   const losses = groupBy(cohort.filter((deal) => deal.status === "lost"), (deal) => deal.lostReason?.trim() || "Sem motivo informado");
   const sources = sourceKey ? [...groupBuckets(wins, (deal) => customValueToKeys(deal.custom[sourceKey] ?? null) ?? "Sem captação informada")]
     .map(([source, records]) => ({
@@ -27,5 +31,7 @@ export function clinicManagement(deals: Deal[], filters: Filters, today: string,
     return days >= minDays ? [{ deal, days }] : [];
   }).sort((a, b) => b.days - a.days || a.deal.id - b.deal.id);
   return { wins: wins.length, leads: cohort.length, open: open.length, unknownAge, attention, losses, sources,
-    amounts: groupBy(wins, (deal) => dealCurrency(deal.currency)) };
+    amounts: groupBy(wins, (deal) => dealCurrency(deal.currency)),
+    previousWins: previous ? priorWins.length : undefined,
+    previousAmounts: groupBy(priorWins, (deal) => dealCurrency(deal.currency)) };
 }

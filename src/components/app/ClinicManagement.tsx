@@ -7,6 +7,7 @@ import { localDay } from "@/lib/filter-state";
 import { num } from "@/lib/metrics";
 import { dealUrl, useDataset } from "./data";
 import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
+import { ClinicAgenda } from "./ClinicAgenda";
 
 const PAGE_SIZE = 10;
 const money = (value: number, currency: string) => value.toLocaleString("pt-BR", { style: "currency", currency });
@@ -25,6 +26,9 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
   const index = page.filters === filters ? Math.min(page.index, lastPage) : 0;
   const invalid = (filters.from && filters.to && filters.from > filters.to)
     || (filters.wonFrom && filters.wonTo && filters.wonFrom > filters.wonTo);
+  const singleCurrency = report.amounts.length === 1 ? report.amounts[0] : undefined;
+  const previousCurrency = !data?.partialSince && singleCurrency && report.previousAmounts.length === 1 && report.previousAmounts[0]?.key === singleCurrency.key
+    ? report.previousAmounts[0] : undefined;
   if (invalid) return <p role="alert" className="text-sm text-destructive">Ajuste as datas dos filtros para consultar a gestão da clínica.</p>;
 
   return <div className="space-y-5">
@@ -39,9 +43,9 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
       </div>
     </div>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiCard featured label="Valor vendido" value={report.amounts.map((row) => money(row.wonValue, row.key)).join(" · ") || "—"} hint="Valor dos negócios ganhos no recorte" />
-      <KpiCard label="Negócios ganhos" value={num(report.wins)} hint={filters.wonFrom || filters.wonTo ? "Pela data do ganho" : "Todo o histórico disponível"} />
-      <KpiCard label="Ticket médio" value={report.amounts.map((row) => row.avgTicket === null ? "—" : money(row.avgTicket, row.key)).join(" · ") || "—"} hint="Valor por negócio ganho" />
+      <KpiCard featured label="Valor vendido" value={report.amounts.map((row) => money(row.wonValue, row.key)).join(" · ") || "—"} current={singleCurrency?.wonValue} previous={previousCurrency?.wonValue} hint="Valor dos negócios ganhos no recorte" />
+      <KpiCard label="Negócios ganhos" value={num(report.wins)} current={report.wins} previous={data?.partialSince ? undefined : report.previousWins} hint={filters.wonFrom || filters.wonTo ? "Pela data do ganho" : "Todo o histórico disponível"} />
+      <KpiCard label="Ticket médio" value={report.amounts.map((row) => row.avgTicket === null ? "—" : money(row.avgTicket, row.key)).join(" · ") || "—"} current={singleCurrency?.avgTicket} previous={previousCurrency?.avgTicket} hint="Valor por negócio ganho" />
       <KpiCard label="Negócios criados" value={num(report.leads)} hint="Pelo período de criação" />
     </div>
     <Panel title="Negócios para acompanhar" action={
@@ -63,6 +67,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
         <Button size="sm" variant="outline" disabled={index === lastPage} onClick={() => setPage({ index: index + 1, filters })}>Próxima</Button>
       </div>}
     </Panel>
+    <ClinicAgenda />
     <div className="grid gap-4 xl:grid-cols-2">
       <Panel title="Quais canais trazem vendas?">
         {source ? <>

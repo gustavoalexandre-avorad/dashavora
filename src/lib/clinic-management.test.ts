@@ -17,10 +17,11 @@ it("keeps gain dates independent from acquisition and prioritizes open deals wit
     { ...base, id: 4, status: "open", wonTime: null },
     { ...base, id: 5, status: "open", wonTime: null, stageChangeTime: "2026-12-04" },
     { ...base, id: 6, pipelineId: 2 },
+    { ...base, id: 7, wonTime: "2026-11-28" },
   ], { pipelineId: 1, from: "2026-12-01", to: "2026-12-10", wonFrom: "2026-12-01", wonTo: "2026-12-10" },
   "2026-12-10", 7, "origin");
 
-  expect(results).toMatchObject({ wins: 1, leads: 1, open: 3, unknownAge: 1 });
+  expect(results).toMatchObject({ wins: 1, previousWins: 1, leads: 1, open: 3, unknownAge: 1 });
   expect(results.sources).toMatchObject([{ source: "Google", count: 1, amounts: [{ key: "BRL", wonValue: 100 }] }]);
   expect(results.losses).toMatchObject([{ key: "Preço", total: 1 }]);
   expect(results.attention.map(({ deal, days }) => [deal.id, days])).toEqual([[3, 7]]);
