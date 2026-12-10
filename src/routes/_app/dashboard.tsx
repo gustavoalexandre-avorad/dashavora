@@ -39,7 +39,7 @@ function Dashboard() {
             filtersError={ds.savedFilters.error?.message}
           />
           <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
-          <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" /></TabsContent>
+          <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" active={view === "stage"} /></TabsContent>
           <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
         </Tabs>
       )}</DataGate>
@@ -74,7 +74,7 @@ function DashboardContent() {
               </div>
               <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
                 <Panel title="Resultados por mês de criação" className="lg:col-span-3">
-                  <ResponsiveContainer width="100%" height={260}>
+                  <ResponsiveContainer className="report-chart" width="100%" height={260} minWidth={0} debounce={80}>
                     <AreaChart data={months}>
                       <CartesianGrid vertical={false} stroke="var(--border)" />
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />

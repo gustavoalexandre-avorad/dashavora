@@ -78,41 +78,41 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.985 0.001 240);
-  --surface: oklch(0.96 0.003 240);
-  --foreground: oklch(0.24 0.024 235);
+  --radius: 0.75rem;
+  --background: oklch(0.976 0.004 245);
+  --surface: oklch(0.952 0.006 245);
+  --foreground: oklch(0.253 0.031 249);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.63 0.215 40);
-  --primary-foreground: oklch(0.18 0.03 235);
+  --primary: oklch(0.50 0.137 42);
+  --primary-foreground: oklch(0.99 0.006 56);
   --secondary: oklch(0.955 0.004 240);
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.955 0.003 240);
   --muted-foreground: oklch(0.49 0.018 235);
-  --accent: oklch(0.955 0.026 48);
+  --accent: oklch(0.953 0.025 55);
   --accent-foreground: oklch(0.4 0.14 40);
   --destructive: oklch(0.56 0.19 27);
   --destructive-foreground: oklch(0.985 0 0);
   --success: oklch(0.48 0.12 155);
   --warning: oklch(0.6 0.13 80);
-  --border: oklch(0.91 0.005 235);
+  --border: oklch(0.904 0.009 248);
   --input: oklch(0.88 0.007 235);
   --ring: var(--primary);
-  --chart-1: var(--primary);
-  --chart-2: oklch(0.42 0.075 235);
+  --chart-1: oklch(0.63 0.153 46);
+  --chart-2: oklch(0.48 0.08 243);
   --chart-3: oklch(0.68 0.12 85);
   --chart-4: oklch(0.5 0.11 165);
   --chart-5: oklch(0.6 0.02 235);
-  --sidebar: oklch(0.247 0.042 236);
+  --sidebar: oklch(0.226 0.029 248);
   --sidebar-foreground: oklch(0.92 0.012 235);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.33 0.048 236);
+  --sidebar-accent: oklch(0.303 0.037 245);
   --sidebar-accent-foreground: oklch(0.98 0 0);
-  --sidebar-border: oklch(0.36 0.035 236);
+  --sidebar-border: oklch(0.337 0.027 246);
   --sidebar-ring: var(--primary);
 }
 
@@ -156,4 +156,38 @@
     -webkit-font-smoothing: antialiased;
   }
   .tabular { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline-offset: 3px; }
+}
+
+@layer components {
+  .report-surface {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 5%, transparent);
+  }
+
+  .report-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .report-filters [role="combobox"] { max-inline-size: 100%; }
+  .report-chart .recharts-cartesian-axis-tick-value { font-variant-numeric: tabular-nums; }
+  .report-chart .recharts-default-tooltip {
+    background: var(--popover) !important;
+    color: var(--popover-foreground) !important;
+    box-shadow: 0 8px 24px color-mix(in oklab, var(--foreground) 13%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-shell *, .report-shell *::before, .report-shell *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

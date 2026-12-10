@@ -452,7 +452,7 @@ export function ReportExplorer({
       )}
       {(view === "line" || view === "area") && (
         <Panel title={`${metric.label} por mês de criação`}>
-          <ResponsiveContainer height={300} width="100%">
+          <ResponsiveContainer className="report-chart" height={300} width="100%" minWidth={0} debounce={80}>
             {view === "line" ? (
               <LineChart data={chart}>
                 <CartesianGrid stroke="var(--border)" />

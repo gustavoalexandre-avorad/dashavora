@@ -1,6 +1,8 @@
 import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { BarChart3, Building2, ShieldCheck, Cable, Coins, LayoutDashboard, LogOut, Megaphone, Settings, Users, Wrench } from "lucide-react";
+import { Activity, BarChart3, Building2, ShieldCheck, Cable, Coins, Filter, LayoutDashboard, LogOut, Megaphone, Menu, Settings, Users, Wrench } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Logo } from "@/components/app/Logo";
@@ -16,9 +18,9 @@ const ICONS: Record<PanelTabPath, typeof Users> = {
   "/dashboard": LayoutDashboard,
   "/comercial": BarChart3,
   "/marketing": Megaphone,
-  "/funil-crc": Users,
+  "/funil-crc": Filter,
   "/equipe": Users,
-  "/atividades": Users,
+  "/atividades": Activity,
   "/financeiro": Coins,
   "/construtor": Wrench,
   "/conexoes": Cable,
@@ -60,44 +62,71 @@ function Shell() {
   const isAdmin = ds.ws.data?.platformAdmin ?? false;
   const nav2 = isAdmin ? [...NAV2, ...account] : account;
 
-  const item = (n: { to: string; label: string; icon: typeof Users }) => (
-    <Link key={n.to} to={n.to} className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
-      (pathname === n.to || (n.to === "/admin" && pathname.startsWith("/admin"))) ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent/60")}>
-      <n.icon className="h-4 w-4 opacity-70" /> {n.label}
-    </Link>
+  const item = (n: { to: string; label: string; icon: typeof Users }, mobile: boolean) => {
+    const active = pathname === n.to || (n.to === "/admin" && pathname.startsWith("/admin"));
+    const link = <Link key={n.to} to={n.to} aria-current={active ? "page" : undefined}
+      className={cn("relative flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-[13px] leading-snug transition-colors focus-visible:outline-2 focus-visible:outline-sidebar-ring",
+        active ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-chart-1"
+          : "text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground")}>
+      <n.icon aria-hidden="true" className={cn("size-4 shrink-0", active ? "text-chart-1" : "opacity-70")} /> {n.label}
+    </Link>;
+    return mobile ? <SheetClose asChild key={n.to}>{link}</SheetClose> : link;
+  };
+
+  const workspace = ds.ws.data?.platformAdmin ? <ClientSwitcher /> : (
+    <div className="flex min-h-10 items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent/45 px-3 text-xs text-sidebar-foreground">
+      <Building2 aria-hidden="true" className="size-4 shrink-0 opacity-70" />
+      <span className="truncate font-medium">{org?.name ?? "…"}</span>
+    </div>
+  );
+  const navigation = (mobile: boolean) => (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="px-4 pb-5 pt-1">{workspace}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+        <nav aria-label="Relatórios" className="space-y-1">{visible.map((n) => item(n, mobile))}</nav>
+        {nav2.length > 0 && <>
+          <div className="mb-2 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/65">Conta</div>
+          <nav aria-label="Conta" className="space-y-1">{nav2.map((n) => item(n, mobile))}</nav>
+        </>}
+      </div>
+      <div className="shrink-0 border-t border-sidebar-border px-4 py-3">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-md bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground">{user?.email?.slice(0, 1).toUpperCase()}</span>
+          <span className="truncate text-xs text-sidebar-foreground/85" title={user?.email}>{user?.email}</span>
+        </div>
+        <button type="button" onClick={() => supabase.auth.signOut()} className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-sm text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring">
+          <LogOut aria-hidden="true" className="size-4 opacity-70" /> Sair
+        </button>
+      </div>
+    </div>
   );
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
-        <div className="px-2 py-2 text-sidebar-foreground"><Logo /></div>
-        {ds.ws.data?.platformAdmin ? <div className="mt-3"><ClientSwitcher /></div> : <div className="mt-3 flex items-center gap-2 rounded-md border bg-card px-2.5 py-2 text-xs">
-          <Building2 className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="truncate font-medium">{org?.name ?? "…"}</span>
-        </div>}
-        <nav className="mt-4 space-y-0.5">{visible.map(item)}</nav>
-        <div className="mt-6 px-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Conta</div>
-        <nav className="mt-1 space-y-0.5">{nav2.map(item)}</nav>
-        <div className="mt-auto border-t pt-3">
-          <div className="truncate px-2.5 text-xs text-muted-foreground">{user?.email}</div>
-          <button onClick={() => supabase.auth.signOut()} className="mt-1 flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-sidebar-foreground hover:bg-sidebar-accent/60">
-            <LogOut className="h-4 w-4 opacity-70" /> Sair
-          </button>
-        </div>
+    <div className="report-shell flex min-h-dvh">
+      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+        <div className="px-5 py-5 text-sidebar-foreground"><Logo /></div>
+        {navigation(false)}
       </aside>
       <div className="min-w-0 flex-1">
-        {ds.ws.data?.platformAdmin && <div className="border-b p-2 md:hidden"><ClientSwitcher /></div>}
-        <div className="flex gap-1 overflow-x-auto border-b p-2 md:hidden">
-          {[...visible, ...nav2].map((n) => (
-            <Link key={n.to} to={n.to} className={cn("whitespace-nowrap rounded-md px-2.5 py-1 text-xs", pathname === n.to ? "bg-accent text-accent-foreground" : "text-muted-foreground")}>{n.label}</Link>
-          ))}
-        </div>
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-card px-4 py-2 lg:hidden">
+          <Logo />
+          {org?.name && <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground" title={org.name}>{org.name}</span>}
+          <Sheet>
+            <SheetTrigger asChild><Button variant="outline" size="icon" aria-label="Abrir navegação"><Menu aria-hidden="true" /></Button></SheetTrigger>
+            <SheetContent side="left" className="flex w-[min(20rem,calc(100vw-2rem))] flex-col gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:text-sidebar-foreground">
+              <SheetTitle className="sr-only">Navegação do Dash Ávora</SheetTitle>
+              <SheetDescription className="sr-only">Abra um relatório ou altere o cliente ativo.</SheetDescription>
+              <div className="px-5 py-5"><Logo /></div>
+              {navigation(true)}
+            </SheetContent>
+          </Sheet>
+        </header>
         {showFilters && filterData && (
-          <div className="sticky top-0 z-10">
+          <div className="mx-auto max-w-[92rem] px-4 pt-4 sm:px-6 xl:px-8">
             <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} financial={pathname === "/financeiro"} crc={pathname === "/funil-crc"} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
           </div>
         )}
-        <main className="mx-auto min-w-0 max-w-7xl space-y-6 overflow-x-hidden p-4 md:p-6">{withdrawn ? null : <Outlet />}</main>
+        <main className="mx-auto min-w-0 max-w-[92rem] space-y-6 px-4 pb-10 pt-5 sm:px-6 sm:pt-7 xl:px-8">{withdrawn ? null : <Outlet />}</main>
       </div>
     </div>
   );

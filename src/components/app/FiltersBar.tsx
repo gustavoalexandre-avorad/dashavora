@@ -52,9 +52,19 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
   );
 
   return (
-    <div aria-label="Filtros do relatório" role="group" className={dashboard
-      ? "flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3"
-      : "flex flex-wrap items-center gap-2 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6"}>
+    <div aria-label="Filtros do relatório" role="group" className="report-surface report-filters">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b pb-2">
+        <div className="flex items-center gap-2 text-xs font-semibold">
+          <SlidersHorizontal aria-hidden="true" className="size-3.5 text-primary" /> Filtros
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {data.partialSince && <span role="status" className="text-primary">{refreshing ? "Dados parciais. Carregando histórico…" : "Exibindo dados parciais."}</span>}
+          {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
+          <Button size="sm" variant="outline" className="h-8" onClick={onRefresh} disabled={refreshing}>
+            <RefreshCw aria-hidden="true" className={refreshing ? "size-3.5 motion-safe:animate-spin" : "size-3.5"} /> Atualizar
+          </Button>
+        </div>
+      </div>
       <Select value={String(filters.pipedriveFilterId ?? ALL)} onValueChange={(v) => setFilters(changePipedriveFilter(v === ALL ? null : Number(v)))} disabled={filtersLoading}>
         <SelectTrigger aria-label="Filtro de negócios do Pipedrive" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Filtros do Pipedrive" /></SelectTrigger>
         <SelectContent>
@@ -71,7 +81,6 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
           <PopoverContent align="start" className="flex max-w-[calc(100vw-2rem)] flex-wrap items-center gap-2">{creationPeriod}</PopoverContent>
         </Popover>
       )}
-      {!dashboard && creationPeriod}
       <Select value={String(filters.pipelineId ?? ALL)} onValueChange={(v) => setFilters(changePipeline(filters, v === ALL ? null : Number(v)))}>
         <SelectTrigger aria-label="Pipeline" className="h-8 w-[170px] text-xs"><SelectValue placeholder="Pipeline" /></SelectTrigger>
         <SelectContent>
@@ -100,7 +109,9 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
         </SelectContent>
       </Select>}
       <CustomFilters fields={data.fields} deals={data.deals} />
-      {!financial && !crc && (!dashboard || dashboard === "overview") && <div className="flex w-full flex-wrap items-center gap-2 border-t pt-2">
+      <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setFilters({ pipelineId: null, ...(dashboard === "stage" ? { wonFrom: filters.wonFrom, wonTo: filters.wonTo } : {}) })}><X className="h-3.5 w-3.5" />{dashboard === "stage" ? "Limpar filtros da barra" : "Limpar filtros"}</Button>
+      {!dashboard && <div className="flex w-full flex-wrap items-center gap-2 rounded-md bg-muted/45 px-2.5 py-2">{creationPeriod}</div>}
+      {!financial && !crc && (!dashboard || dashboard === "overview") && <div className="flex w-full flex-wrap items-center gap-2 rounded-md bg-muted/45 px-2.5 py-2">
         <span className="text-xs text-muted-foreground">Data de ganho dos negócios</span>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">Ganhos de
           <Input type="date" className="h-8 w-[140px] text-xs" value={filters.wonFrom ?? ""} onChange={(e) => setFilters({ ...filters, wonFrom: e.target.value || undefined })} aria-label="Ganhos de" />
@@ -120,15 +131,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
           </span>
         );
       })}
-      <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setFilters({ pipelineId: null, ...(dashboard === "stage" ? { wonFrom: filters.wonFrom, wonTo: filters.wonTo } : {}) })}><X className="h-3.5 w-3.5" />{dashboard === "stage" ? "Limpar filtros da barra" : "Limpar filtros"}</Button>
       {(!dashboard || dashboard === "overview") && filters.from && filters.to && filters.from > filters.to && <span role="alert" className="text-xs text-destructive">A data inicial deve ser anterior à final.</span>}
-      <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-        {data.partialSince && <span role="status" className="text-primary">{refreshing ? "Dados parciais. Carregando histórico…" : "Exibindo dados parciais."}</span>}
-        {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
-        <Button size="sm" variant="outline" className="h-8" onClick={onRefresh} disabled={refreshing}>
-          <RefreshCw className={refreshing ? "h-3.5 w-3.5 animate-spin" : "h-3.5 w-3.5"} /> Atualizar
-        </Button>
-      </div>
     </div>
   );
 }
@@ -144,12 +147,12 @@ function CustomFilters({ fields, deals }: { fields: PipedriveData["fields"]; dea
   const [sel, setSel] = useState<string[]>([]);
 
   const options = useMemo(() => {
-    if (!field) return [];
+    if (!open || !field) return [];
     const s = new Set<string>();
     field.options?.forEach((o) => s.add(o.label));
     for (const d of deals) { const v = d.custom[field.key]; if (Array.isArray(v)) v.forEach((x) => s.add(x)); else if (v !== null && v !== undefined) s.add(String(v)); }
     return [...s];
-  }, [field, deals]);
+  }, [open, field, deals]);
 
   function add() {
     if (!field) return;

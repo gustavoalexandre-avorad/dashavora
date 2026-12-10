@@ -21,7 +21,7 @@ const formatDay = (value?: string | null) =>
 const currencyCode = (value?: string) => value && /^[A-Z]{3}$/.test(value) ? value : "BRL";
 const money = (amount: number, currency: string) => amount.toLocaleString("pt-BR", { style: "currency", currency });
 
-export function DashboardPeriodReport({ mode, financial = false }: { mode: "won" | "stage"; financial?: boolean }) {
+export function DashboardPeriodReport({ mode, financial = false, active = true }: { mode: "won" | "stage"; financial?: boolean; active?: boolean }) {
   const { data, conn } = useDataset();
   const { filters, setFilters } = useFilters();
   const [stagePeriod, setStagePeriod] = useState<{ from?: string | undefined; to?: string | undefined }>({});
@@ -35,8 +35,8 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
   const to = isWon ? filters.wonTo : stagePeriod.to;
   const invalid = Boolean(from && to && from > to);
   const historical = !isWon && stageBasis === "history";
-  const history = useStageHistory(conn?.id, historical && Boolean(conn?.webhook_id) && !invalid, from, to, filters.stageId);
-  const coverage = useStageCoverage(conn?.id, historical && Boolean(conn?.webhook_id));
+  const history = useStageHistory(conn?.id, active && historical && Boolean(conn?.webhook_id) && !invalid, from, to, filters.stageId);
+  const coverage = useStageCoverage(conn?.id, active && historical && Boolean(conn?.webhook_id));
   const firstEvent = coverage.data?.firstAt;
   const lastReceivedAt = coverage.data?.lastReceivedAt;
   const quietHours = lastReceivedAt ? Math.floor((Date.now() - Date.parse(lastReceivedAt)) / 3_600_000) : null;
@@ -52,7 +52,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
   }
 
   const rows = useMemo(() => {
-    if (!data || invalid) return [];
+    if (!active || !data || invalid) return [];
     const base = applyFilters(data.deals, {
       ...filters,
       ...(historical ? { pipelineId: undefined, stageId: undefined } : {}),
@@ -70,7 +70,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
       const bDate = isWon ? b.wonTime : b.stageChangeTime;
       return (bDate ?? "").localeCompare(aDate ?? "") || a.id - b.id;
     });
-  }, [data, filters, from, to, invalid, isWon, historical, history.data]);
+  }, [active, data, filters, from, to, invalid, isWon, historical, history.data]);
   const stages = useMemo(() => new Map(data?.stages.map((stage) => [stage.id, stage.name])), [data?.stages]);
   const stageOptions = useMemo(() => data?.stages
     .filter((stage) => !filters.pipelineId || stage.pipelineId === filters.pipelineId)
@@ -124,6 +124,8 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
       ]),
     ], isWon ? "Negócios ganhos" : "Entradas na etapa", "csv");
   }
+
+  if (!active) return null;
 
   return (
     <div className="space-y-4">
@@ -189,7 +191,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
             <KpiCard label="Negócios ganhos" value={num(rows.length)} hint="Ver negócios" />
           </button>
           <button type="button" className="rounded-lg text-left" aria-label="Ver negócios do valor vendido" onClick={() => showDetails()}>
-            <KpiCard label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Ver negócios" />
+            <KpiCard featured label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Ver negócios" />
           </button>
           <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Por negócio ganho" />
         </div>}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowUpRight, ExternalLink, Plug } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, Inbox, Plug } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,43 +9,46 @@ import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+        <h1 className="text-balance text-[clamp(1.65rem,3vw,2.35rem)] font-semibold leading-[1.12] tracking-[-0.045em]">{title}</h1>
+        {description && <p className="mt-2 max-w-3xl text-pretty text-sm leading-relaxed text-muted-foreground">{description}</p>}
       </div>
       {actions}
-    </div>
+    </header>
   );
 }
 
 export function Panel({ title, children, className, action }: { title?: string; children: ReactNode; className?: string; action?: ReactNode }) {
   return (
-    <section className={cn("rounded-lg border bg-card", className)}>
+    <section className={cn("report-surface min-w-0", className)}>
       {title && (
-        <div className="flex items-center justify-between border-b px-4 py-3">
-          <h2 className="text-sm font-medium">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5">
+          <h2 className="min-w-0 text-balance text-sm font-semibold tracking-[-0.015em]">{title}</h2>
           {action}
         </div>
       )}
-      <div className="p-4">{children}</div>
+      <div className="min-w-0 p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
-export function KpiCard({ label, value, current, previous, format, to, hint, invert }: {
-  label: string; value: string; current?: number | null | undefined; previous?: number | null | undefined; format?: string; to?: string; hint?: string | undefined; invert?: boolean;
+export function KpiCard({ label, value, current, previous, format, to, hint, invert, featured }: {
+  label: string; value: string; current?: number | null | undefined; previous?: number | null | undefined; format?: string; to?: string; hint?: string | undefined; invert?: boolean; featured?: boolean;
 }) {
   const ch = current != null && previous != null ? pctChange(current, previous) : null;
   const up = ch !== null && ch >= 0;
   const good = invert ? !up : up;
   const body = (
-    <div className="group h-full rounded-lg border bg-card p-4 transition-colors hover:border-primary/40">
-      <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight tabular">{value}</div>
-      <div className="mt-2 flex items-center gap-1 text-xs">
+    <div className={cn("report-surface group relative flex h-full min-w-0 flex-col p-4 text-left transition-colors sm:p-5",
+      featured && "border-t-[3px] border-t-chart-1", to && "hover:border-primary/40")}>
+      <div className="flex items-start justify-between gap-2 text-xs font-medium text-muted-foreground">
+        {label}{to && <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-65" />}
+      </div>
+      <div className="mt-2 break-words text-[clamp(1.2rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.045em] tabular-nums">{value}</div>
+      <div className="mt-auto flex flex-wrap items-center gap-1 pt-2.5 text-xs">
         {ch !== null ? (
-          <span className={cn("inline-flex items-center gap-0.5 font-medium", good ? "text-success" : "text-destructive")}>
+          <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold tabular-nums", good ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
             {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
             {(Math.abs(ch) * 100).toFixed(1)}%
           </span>
@@ -57,20 +60,20 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
       {format && <span className="sr-only">{format}</span>}
     </div>
   );
-  return to ? <Link to={to}>{body}</Link> : body;
+  return to ? <Link to={to} className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring">{body}</Link> : body;
 }
 
 export function HBar({ data, dataKey, nameKey, formatter, height = 260 }: {
   data: object[]; dataKey: string; nameKey: string; formatter?: (n: number) => string; height?: number;
 }) {
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer className="report-chart" width="100%" height={height} minWidth={0} debounce={80}>
       <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16 }}>
         <CartesianGrid horizontal={false} stroke="var(--border)" />
         <XAxis type="number" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} {...(formatter ? { tickFormatter: formatter } : {})} axisLine={false} tickLine={false} />
         <YAxis type="category" dataKey={nameKey} width={130} tick={{ fontSize: 12, fill: "var(--foreground)" }} axisLine={false} tickLine={false} />
         <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v: number) => (formatter ? formatter(v) : v)} contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
-        <Bar dataKey={dataKey} fill="var(--chart-1)" radius={[0, 4, 4, 0]} barSize={16} />
+        <Bar dataKey={dataKey} fill="var(--chart-1)" radius={[0, 5, 5, 0]} barSize={15} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -79,7 +82,10 @@ export function HBar({ data, dataKey, nameKey, formatter, height = 260 }: {
 export function SimpleTable<T>({ rows, cols, empty = "Nenhum registro para os filtros atuais." }: {
   rows: T[]; cols: { label: string; cell: (r: T) => ReactNode; align?: "right" }[]; empty?: string;
 }) {
-  if (!rows.length) return <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p>;
+  if (!rows.length) return <div className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-md border border-dashed bg-muted/25 px-4 py-5 text-center">
+    <Inbox aria-hidden="true" className="size-4 text-muted-foreground" />
+    <p className="text-sm text-muted-foreground">{empty}</p>
+  </div>;
   return (
     <Table>
       <TableHeader>
