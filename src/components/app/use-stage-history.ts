@@ -1,8 +1,22 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/useAuth";
-import { getStageHistoryPage } from "@/lib/stage-history.functions";
+import { getStageHistoryCoverage, getStageHistoryPage } from "@/lib/stage-history.functions";
 import type { StageEvent } from "@/lib/stage-history";
+
+export function useStageCoverage(connectionId: string | undefined, enabled: boolean) {
+  const { user } = useAuth();
+  const read = useServerFn(getStageHistoryCoverage);
+  return useQuery({
+    queryKey: ["stage-coverage", user?.id, connectionId],
+    enabled: Boolean(enabled && connectionId && user),
+    staleTime: 60_000,
+    queryFn: () => {
+      if (!connectionId) throw new Error("Conexão indisponível.");
+      return read({ data: { connectionId } });
+    },
+  });
+}
 
 export function useStageHistory(connectionId: string | undefined, enabled: boolean, from?: string, to?: string, stageId?: number) {
   const { user } = useAuth();

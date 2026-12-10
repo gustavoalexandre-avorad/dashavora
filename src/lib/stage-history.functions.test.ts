@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: admin }));
 
-import { getStageHistoryPage } from "./stage-history.functions";
+import { getStageHistoryCoverage, getStageHistoryPage } from "./stage-history.functions";
 
 const handler = getStageHistoryPage as unknown as (input: {
   context: { supabase: { from: ReturnType<typeof vi.fn> } };
@@ -52,4 +52,21 @@ it("scopes the events query to the authorized connection and requested destinati
   await expect(handler({ context: { supabase }, data: { connectionId: "allowed", stageId: 4 } }))
     .resolves.toEqual({ entries: [{ id: "event" }], next: undefined });
   expect(events.eq.mock.calls).toEqual([["connection_id", "allowed"], ["stage_id", 4]]);
+});
+
+it("reports the first occurrence and latest receipt for the authorized connection", async () => {
+  const supabase = connectionLookup({ id: "allowed", webhook_id: 1 });
+  const queries = [
+    { occurred_at: "2026-12-01T12:00:00Z" }, { received_at: "2026-12-10T12:00:00Z" },
+  ].map((data) => ({
+    select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data, error: null }),
+  }));
+  admin.from.mockReturnValueOnce(queries[0]).mockReturnValueOnce(queries[1]);
+  await expect((getStageHistoryCoverage as unknown as typeof handler)({
+    context: { supabase }, data: { connectionId: "allowed" },
+  })).resolves.toEqual({ firstAt: "2026-12-01T12:00:00Z", lastReceivedAt: "2026-12-10T12:00:00Z" });
+  for (const query of queries) expect(query.eq).toHaveBeenCalledWith("connection_id", "allowed");
+  expect(queries[0]?.order).toHaveBeenCalledWith("occurred_at");
+  expect(queries[1]?.order).toHaveBeenCalledWith("received_at", { ascending: false });
 });

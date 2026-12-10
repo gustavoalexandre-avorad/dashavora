@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,11 +7,12 @@ import { dealsForBasis } from "@/lib/crc-funnel";
 import { applyFilters, customValueToKeys, groupBuckets, groupBy, num } from "@/lib/metrics";
 import { dashboardTimeline } from "@/lib/dashboard-period";
 import { recordedStageEntries } from "@/lib/stage-history";
-import { currentMonth } from "@/lib/filter-state";
+import { currentMonth, localDay } from "@/lib/filter-state";
+import { exportReport } from "@/lib/report-engine";
 import { matchesWonPeriod } from "@/lib/semantic-metrics";
 import { dealUrl, useDataset, useFilters } from "./data";
 import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
-import { useStageHistory } from "./use-stage-history";
+import { useStageCoverage, useStageHistory } from "./use-stage-history";
 
 const PAGE_SIZE = 25;
 const formatDay = (value?: string | null) =>
@@ -26,16 +27,22 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
   const [breakdown, setBreakdown] = useState(financial ? "owner" : "source");
   const [stageBasis, setStageBasis] = useState("latest");
   const [pagination, setPagination] = useState({ filters, page: 0 });
+  const [detail, setDetail] = useState<{ filters: typeof filters; date: string }>();
+  const detailRef = useRef<HTMLDivElement>(null);
   const isWon = mode === "won";
   const from = isWon ? filters.wonFrom : stagePeriod.from;
   const to = isWon ? filters.wonTo : stagePeriod.to;
   const invalid = Boolean(from && to && from > to);
   const historical = !isWon && stageBasis === "history";
   const history = useStageHistory(conn?.id, historical && Boolean(conn?.webhook_id) && !invalid, from, to, filters.stageId);
+  const coverage = useStageCoverage(conn?.id, historical && Boolean(conn?.webhook_id));
+  const firstEvent = coverage.data?.firstAt;
+  const uncovered = Boolean(firstEvent && (!from || from <= localDay(new Date(firstEvent))));
 
   const setPage = (page: number) => setPagination({ filters, page });
 
   function setPeriod(nextFrom?: string, nextTo?: string) {
+    setDetail(undefined);
     setPage(0);
     if (isWon) setFilters({ ...filters, wonFrom: nextFrom, wonTo: nextTo });
     else setStagePeriod({ from: nextFrom, to: nextTo });
@@ -91,8 +98,29 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
       .map(([month, deals]) => [month, groupBy(deals, (deal) => currencyCode(deal.currency))
         .map(({ key, wonValue }) => money(wonValue, key)).join(" · ")]));
   }, [financial, rows]);
-  const lastPage = Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1);
+  const detailDate = detail?.filters === filters ? detail.date : undefined;
+  const detailedRows = detailDate ? rows.filter((deal) => (isWon ? deal.wonTime : deal.stageChangeTime)?.startsWith(detailDate)) : rows;
+  const lastPage = Math.max(0, Math.ceil(detailedRows.length / PAGE_SIZE) - 1);
   const currentPage = pagination.filters === filters ? Math.min(pagination.page, lastPage) : 0;
+
+  function showDetails(date?: string) {
+    setPage(0);
+    setDetail(date ? { filters, date } : undefined);
+    detailRef.current?.focus({ preventScroll: true });
+    detailRef.current?.scrollIntoView?.({ block: "start" });
+  }
+
+  function downloadDetails() {
+    void exportReport([
+      ["ID do negócio", "Negócio", isWon ? "Data de ganho" : "Data de entrada", "ID da etapa", "Etapa", "ID do pipeline", "Responsável", "Captação", "Valor", "Moeda"],
+      ...detailedRows.map((deal) => [
+        deal.id, deal.title, (isWon ? deal.wonTime : deal.stageChangeTime) ?? null, deal.stageId,
+        stages.get(deal.stageId) ?? null, deal.pipelineId, deal.ownerName,
+        source ? customValueToKeys(deal.custom[source.key] ?? null)?.join(", ") ?? null : null,
+        deal.value, currencyCode(deal.currency),
+      ]),
+    ], isWon ? "Negócios ganhos" : "Entradas na etapa", "csv");
+  }
 
   return (
     <div className="space-y-4">
@@ -106,7 +134,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
         <div className="flex flex-wrap items-end gap-2">
           {!isWon && <div className="grid min-w-0 basis-full gap-1 text-xs font-medium sm:basis-52">
             <label htmlFor="dashboard-stage-basis">Consultar</label>
-            <Select value={stageBasis} onValueChange={(basis) => { setStageBasis(basis); setPage(0); }}>
+            <Select value={stageBasis} onValueChange={(basis) => { setStageBasis(basis); setPage(0); setDetail(undefined); }}>
               <SelectTrigger id="dashboard-stage-basis"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="latest">Última mudança</SelectItem>
@@ -139,13 +167,26 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
         {invalid && <p role="alert" className="mt-2 text-sm text-destructive">A data final deve ser igual ou posterior à inicial.</p>}
       </Panel>
       {historical && !conn?.webhook_id && <Panel><p className="text-sm text-muted-foreground">Ative a coleta de eventos em <Link className="underline" to="/conexoes">Conexões</Link> para começar a registrar o histórico.</p></Panel>}
+      {historical && conn?.webhook_id && <Panel title="Cobertura dos eventos">
+        {coverage.isError ? <p role="alert" className="text-sm">Não foi possível verificar a cobertura.</p>
+          : coverage.isLoading ? <p role="status" className="text-sm">Verificando cobertura…</p>
+          : firstEvent ? <div className="space-y-2 text-sm">
+            <p>Primeiro evento em {new Date(firstEvent).toLocaleString("pt-BR")}. Último recebimento em {coverage.data?.lastReceivedAt ? new Date(coverage.data.lastReceivedAt).toLocaleString("pt-BR") : "—"}.</p>
+            {uncovered && <p role="status" className="text-muted-foreground">O período inclui datas sem cobertura conhecida antes do primeiro evento ou no dia dele.</p>}
+          </div>
+          : <p className="text-sm text-muted-foreground">A conexão ainda não recebeu eventos.</p>}
+      </Panel>}
       {historical && history.isLoading && <p role="status" className="text-sm text-muted-foreground">Carregando as entradas registradas…</p>}
       {historical && history.isError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar o histórico. <Button variant="outline" size="sm" onClick={() => void history.refetch()}>Tentar novamente</Button></p>}
       {historical && history.isSuccess && !rows.length && <Panel><p className="text-sm text-muted-foreground">Nenhuma mudança com etapa anterior e etapa de destino foi encontrada neste recorte.</p></Panel>}
       {!invalid && (!historical || (history.isSuccess && rows.length > 0)) && <>
         {isWon && <div className="grid gap-3 sm:grid-cols-3">
-          <KpiCard label="Negócios ganhos" value={num(rows.length)} hint={from || to ? "No período selecionado" : "Sem período de ganho"} />
-          <KpiCard label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Valor comercial dos negócios" />
+          <button type="button" className="rounded-lg text-left" aria-label="Ver negócios ganhos" onClick={() => showDetails()}>
+            <KpiCard label="Negócios ganhos" value={num(rows.length)} hint="Ver negócios" />
+          </button>
+          <button type="button" className="rounded-lg text-left" aria-label="Ver negócios do valor vendido" onClick={() => showDetails()}>
+            <KpiCard label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Ver negócios" />
+          </button>
           <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Por negócio ganho" />
         </div>}
         <div className={isWon ? "grid min-w-0 gap-4 xl:grid-cols-2" : ""}>
@@ -158,14 +199,14 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
               </p>
               <ul className={isWon ? "grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-x-5 gap-y-2 sm:grid-cols-2"}>
                 {timeline.map(({ date, count }) => (
-                  <li key={date} className="grid grid-cols-[5rem_minmax(0,1fr)_3rem] items-center gap-2 text-xs">
+                  <li key={date}><button type="button" onClick={() => showDetails(date)} aria-pressed={date === detailDate} className="grid w-full grid-cols-[5rem_minmax(0,1fr)_3rem] items-center gap-2 rounded p-1 text-left text-xs hover:bg-muted aria-pressed:bg-accent">
                     <span className="tabular-nums text-muted-foreground">{date.split("-").reverse().join("/")}</span>
                     <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${count / peak * 100}%` }} />
                     </div>
                     <span className="text-right font-medium tabular-nums">{num(count)}</span>
                     {financial && <span className="col-span-full pb-1 text-xs text-muted-foreground">{monthlyAmounts.get(date) ?? "Sem vendas registradas"}</span>}
-                  </li>
+                  </button></li>
                 ))}
               </ul>
             </> : <p className="text-sm text-muted-foreground">Sem datas registradas para exibir neste recorte.</p>}
@@ -192,9 +233,15 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
             </> : <p className="text-sm text-muted-foreground">Mapeie o campo de origem em <Link className="font-medium text-primary underline" to="/conexoes">Conexões</Link>.</p>}
           </Panel>}
         </div>
-        <Panel title={isWon ? "Negócios ganhos" : "Negócios por data de entrada"} action={<span className="text-xs text-muted-foreground">{num(rows.length)} {historical ? "entradas" : "negócios"}</span>}>
+        <div ref={detailRef} tabIndex={-1} className="scroll-mt-4">
+        <Panel title={isWon ? "Negócios ganhos" : "Negócios por data de entrada"}>
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            <span>{num(detailedRows.length)} {historical ? "entradas" : "negócios"}</span>
+            {detailDate && <Button size="sm" variant="ghost" onClick={() => showDetails()}>Limpar detalhe · {detailDate.split("-").reverse().join("/")}</Button>}
+            <Button className="ml-auto" size="sm" variant="outline" disabled={!detailedRows.length} onClick={downloadDetails}>Exportar CSV</Button>
+          </div>
           <SimpleTable
-            rows={rows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)}
+            rows={detailedRows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)}
             empty={isWon ? "Nenhum negócio ganho para os filtros selecionados." : "Nenhum negócio com entrada registrada para os filtros selecionados."}
             cols={[
               { label: "Negócio", cell: (deal) => <div className="min-w-36 max-w-80 whitespace-normal break-words"><ExtLink href={dealUrl(data?.companyDomain, deal.id)}>{deal.title}</ExtLink></div> },
@@ -211,6 +258,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
             <Button size="sm" variant="outline" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}>Próxima</Button>
           </div>}
         </Panel>
+        </div>
       </>}
     </div>
   );

@@ -5,8 +5,10 @@ import type { ReactNode } from "react";
 import { DashboardPeriodReport } from "./DashboardPeriodReport";
 
 const context = vi.hoisted(() => ({ useDataset: vi.fn(), useFilters: vi.fn() }));
+const exports = vi.hoisted(() => ({ exportReport: vi.fn() }));
 vi.mock("./data", () => ({ ...context, dealUrl: () => undefined }));
-vi.mock("./use-stage-history", () => ({ useStageHistory: () => ({}) }));
+vi.mock("@/lib/report-engine", () => exports);
+vi.mock("./use-stage-history", () => ({ useStageHistory: () => ({}), useStageCoverage: () => ({}) }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => children }));
 afterEach(cleanup);
 
@@ -66,4 +68,18 @@ it("groups stage changes by day and displays zero days in the selected interval"
   fireEvent.change(screen.getByLabelText("Até"), { target: { value: "2026-11-08" } });
   expect(screen.getByText("06/11/2026").parentElement).toHaveTextContent("0");
   expect(screen.getByText("08/11/2026").parentElement).toHaveTextContent("0");
+});
+
+it("opens only the selected month's deals and clears the detail when viewing the total", () => {
+  setup("won", {}, [olderWin, { ...olderWin, id: 2, title: "Venda de outubro", wonTime: "2026-10-08" }]);
+  fireEvent.click(screen.getByText("11/2026"));
+  expect(screen.getByText("Venda de setembro")).toBeInTheDocument();
+  expect(screen.queryByText("Venda de outubro")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Exportar CSV" }));
+  expect(exports.exportReport).toHaveBeenCalledWith([
+    expect.arrayContaining(["ID do negócio", "Data de ganho", "Moeda"]),
+    expect.arrayContaining([1, "2026-11-08", "BRL"]),
+  ], "Negócios ganhos", "csv");
+  fireEvent.click(screen.getByRole("button", { name: "Ver negócios do valor vendido" }));
+  expect(screen.getByText("Venda de outubro")).toBeInTheDocument();
 });

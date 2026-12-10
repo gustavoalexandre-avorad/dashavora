@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { DataGate } from "@/components/app/DataGate";
+import { HistoricalFunnel } from "@/components/app/HistoricalFunnel";
 import { PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { applyFilters, customValueToKeys, groupBuckets, num, type Deal, type Filters } from "@/lib/metrics";
@@ -30,6 +31,8 @@ function Page() {
           const missing = [!st.entry && "Entrada", !st.scheduled && "Agendado", !st.attended && "Negociação/Compareceu"].filter(Boolean);
           const base = applyFilters(data.deals, { ...filters, from: undefined, to: undefined });
           const field = data.fields.find((f) => f.key === context);
+          const source = data.fields.find((f) => f.key === conn?.source_field_key)
+            ?? data.fields.find((f) => f.key === "origin" || f.key === "channel");
           const groups = field ? groupBuckets(base, (deal) => customValueToKeys(deal.custom[field.key] ?? null)) : new Map<string, Deal[]>();
           return (
             <div className="space-y-6">
@@ -42,6 +45,9 @@ function Page() {
                 </Select>
               </div>
               <FunnelBlock title="Funil geral" deals={base} st={st} filters={filters} />
+              <HistoricalFunnel key={conn?.id} connectionId={conn?.id} connected={Boolean(conn?.webhook_id)}
+                leads={applyFilters(data.deals, { ...filters, stageId: undefined, status: undefined })} from={filters.from}
+                scheduledId={st.scheduled?.id} attendedId={st.attended?.id} source={source} />
               {groups.size > 8 && <p className="text-xs text-muted-foreground">Mostrando os oito grupos com mais negócios no recorte.</p>}
               {field && [...groups].sort((a, b) => b[1].length - a[1].length).slice(0, 8).map(([group, deals]) =>
                 <FunnelBlock key={group} title={`${field.name}: ${group}`} deals={deals} st={st} filters={filters} />,
