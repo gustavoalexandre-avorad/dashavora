@@ -82,7 +82,7 @@ function Shell() {
   const navigation = (mobile: boolean) => (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="px-4 pb-5 pt-1">{workspace}</div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      <div className={cn("min-h-0 flex-1 px-3 pb-4", mobile && "overflow-y-auto")}>
         <nav aria-label="Relatórios" className="space-y-1">{visible.map((n) => item(n, mobile))}</nav>
         {nav2.length > 0 && <>
           <div className="mb-2 mt-6 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/65">Conta</div>
@@ -103,9 +103,11 @@ function Shell() {
 
   return (
     <div className="report-shell flex min-h-dvh">
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
-        <div className="px-5 py-5 text-sidebar-foreground"><Logo /></div>
-        {navigation(false)}
+      <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar lg:block">
+        <div className="sticky top-0 flex min-h-dvh flex-col">
+          <div className="px-5 py-5 text-sidebar-foreground"><Logo /></div>
+          {navigation(false)}
+        </div>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-card px-4 py-2 lg:hidden">
@@ -126,7 +128,7 @@ function Shell() {
             <FiltersBar data={filterData} fetchedAt={ds.data?.fetchedAt} onRefresh={ds.refresh} refreshing={ds.refreshing} financial={pathname === "/financeiro"} crc={pathname === "/funil-crc"} savedFilters={ds.savedFilters.data ?? []} filtersLoading={ds.savedFilters.isLoading} filtersError={ds.savedFilters.error?.message} />
           </div>
         )}
-        <main className="mx-auto min-w-0 max-w-[92rem] space-y-6 px-4 pb-10 pt-5 sm:px-6 sm:pt-7 xl:px-8">{withdrawn ? null : <Outlet />}</main>
+        <main className="mx-auto min-w-0 max-w-[92rem] space-y-6 overflow-x-clip px-4 pb-10 pt-5 sm:px-6 sm:pt-7 xl:px-8">{withdrawn ? null : <Outlet />}</main>
       </div>
     </div>
   );

@@ -11,12 +11,13 @@ import { ExtLink, Panel, SimpleTable } from "./ui";
 import { useStageCoverage, useStageHistory } from "./use-stage-history";
 
 const dayLabel = (day: string) => day.split("-").reverse().join("/");
+const DETAIL_PAGE_SIZE = 10;
 
 export function ClinicAgenda() {
   const { data, conn, filters } = useDataset();
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState(7);
-  const [selection, setSelection] = useState<{ day: string; stage: "scheduled" | "attended" }>();
+  const [selection, setSelection] = useState<{ day: string; stage: "scheduled" | "attended"; page: number }>();
   const now = new Date();
   const to = localDay(now);
   now.setDate(now.getDate() - days + 1);
@@ -48,6 +49,8 @@ export function ClinicAgenda() {
   const totals = rows.reduce((acc, row) => ({ scheduled: acc.scheduled + row.scheduled.length, attended: acc.attended + row.attended.length }), { scheduled: 0, attended: 0 });
   const peak = Math.max(1, ...rows.flatMap((row) => [row.scheduled.length, row.attended.length]));
   const selected = selection ? rows.find((row) => row.day === selection.day)?.[selection.stage] : undefined;
+  const detailLastPage = Math.max(0, Math.ceil((selected?.length ?? 0) / DETAIL_PAGE_SIZE) - 1);
+  const detailPage = Math.min(selection?.page ?? 0, detailLastPage);
   const last = coverage.data?.lastReceivedAt;
   const stale = last && Date.now() - Date.parse(last) >= 48 * 3_600_000;
 
@@ -79,7 +82,7 @@ export function ClinicAgenda() {
           { label: "Dia", cell: (row) => `${dayLabel(row.day)}${row.partial ? " · parcial" : ""}` },
           ...(["scheduled", "attended"] as const).filter((stage) => stage === "scheduled" ? useScheduled : useAttended).map((stage) => ({
             label: stage === "scheduled" ? scheduled?.name ?? "Agendado" : attended?.name ?? "Compareceu",
-            cell: (row: (typeof rows)[number]) => <button type="button" onClick={() => setSelection({ day: row.day, stage })}
+            cell: (row: (typeof rows)[number]) => <button type="button" onClick={() => setSelection({ day: row.day, stage, page: 0 })}
               aria-label={`Ver ${row[stage].length} entradas em ${stage === "scheduled" ? scheduled?.name : attended?.name} em ${dayLabel(row.day)}`}
               aria-pressed={selection?.day === row.day && selection.stage === stage}
               className="flex w-full min-w-20 items-center gap-2 rounded p-1 hover:bg-accent aria-pressed:bg-accent">
@@ -95,13 +98,16 @@ export function ClinicAgenda() {
             <h3 className="text-sm font-semibold">{dayLabel(selection.day)} · {selection.stage === "scheduled" ? scheduled?.name : attended?.name}</h3>
             <Button variant="ghost" size="sm" onClick={() => setSelection(undefined)}>Fechar detalhe</Button>
           </div>
-          <div className="max-h-72 overflow-auto">
-            <SimpleTable rows={selected} empty="Nenhuma entrada registrada para este dia e etapa." cols={[
+            <SimpleTable rows={selected.slice(detailPage * DETAIL_PAGE_SIZE, (detailPage + 1) * DETAIL_PAGE_SIZE)} empty="Nenhuma entrada registrada para este dia e etapa." cols={[
               { label: "Negócio", cell: (deal) => <ExtLink href={dealUrl(data?.companyDomain, deal.id)}>{deal.title}</ExtLink> },
               { label: "Responsável", cell: (deal) => deal.ownerName || "—" },
               { label: "Hora", cell: (deal) => deal.stageChangeTime?.slice(11, 16) || "—" },
             ]} />
-          </div>
+          {detailLastPage > 0 && <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-muted-foreground">
+            <span>Página {detailPage + 1} de {detailLastPage + 1}</span>
+            <Button variant="outline" size="sm" disabled={detailPage === 0} onClick={() => setSelection({ ...selection, page: detailPage - 1 })}>Anterior</Button>
+            <Button variant="outline" size="sm" disabled={detailPage === detailLastPage} onClick={() => setSelection({ ...selection, page: detailPage + 1 })}>Próxima</Button>
+          </div>}
         </div>}
       </>}
   </Panel>;
