@@ -10,6 +10,7 @@ import { DeferredSection } from "@/components/app/DeferredSection";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DashboardPeriodReport } from "@/components/app/DashboardPeriodReport";
 import { FiltersBar } from "@/components/app/FiltersBar";
+import { ClinicManagement } from "@/components/app/ClinicManagement";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -17,14 +18,17 @@ export const Route = createFileRoute("/_app/dashboard")({
 });
 
 function Dashboard() {
-  const [view, setView] = useState("won");
+  const [view, setView] = useState<"management" | "won" | "stage" | "overview">("won");
   return (
     <>
       <PageHeader title="Painel comercial" />
       <DataGate>{(ds) => (
-        <Tabs value={view} onValueChange={setView} className="space-y-4">
+        <Tabs value={view} onValueChange={(value) => {
+          if (value === "management" || value === "won" || value === "stage" || value === "overview") setView(value);
+        }} className="space-y-4">
           <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="won">Ganhos</TabsTrigger>
+            <TabsTrigger value="management">Gestão da clínica</TabsTrigger>
             <TabsTrigger value="stage">Entrada na etapa</TabsTrigger>
             <TabsTrigger value="overview">Visão geral</TabsTrigger>
           </TabsList>
@@ -33,12 +37,13 @@ function Dashboard() {
             fetchedAt={ds.data.fetchedAt}
             onRefresh={ds.refresh}
             refreshing={ds.refreshing}
-            dashboard={view === "won" ? "won" : view === "stage" ? "stage" : "overview"}
+            dashboard={view}
             savedFilters={ds.savedFilters.data ?? []}
             filtersLoading={ds.savedFilters.isLoading}
             filtersError={ds.savedFilters.error?.message}
           />
           <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
+          <TabsContent value="management"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /></TabsContent>
           <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" active={view === "stage"} /></TabsContent>
           <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
         </Tabs>
