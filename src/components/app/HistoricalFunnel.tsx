@@ -16,6 +16,7 @@ export function HistoricalFunnel({ connectionId, connected, leads, from, schedul
   source?: { key: string; name: string; type: string } | undefined;
 }) {
   const [open, setOpen] = useState(false);
+  const [channel, setChannel] = useState<string>();
   const ready = connected && Boolean(source && scheduledId && attendedId && scheduledId !== attendedId);
   const coverage = useStageCoverage(connectionId, open && ready);
   const first = coverage.data?.firstAt;
@@ -25,6 +26,12 @@ export function HistoricalFunnel({ connectionId, connected, leads, from, schedul
   const history = useStageHistory(connectionId, open && ready && Boolean(first), historyFrom);
   const result = open && source && scheduledId && attendedId && first && history.data
     ? historicalFunnel(leads, history.data, scheduledId, attendedId, source.key, first) : undefined;
+  const selectedChannel = result?.rows.find((row) => row.source === channel) ?? result?.rows[0];
+  const transitions = selectedChannel ? [
+    { name: "Lead → Agendado", base: selectedChannel.leads, next: selectedChannel.scheduled },
+    { name: "Agendado → Compareceu", base: selectedChannel.scheduled, next: selectedChannel.attended },
+    { name: "Compareceu → Ganho", base: selectedChannel.attended, next: selectedChannel.won },
+  ] : [];
   return <Panel title="Funil histórico por captação">
     <p className="mb-3 text-sm text-muted-foreground">Acompanha a mesma safra de negócios criados no período. As passagens por Agendado e Compareceu precisam aparecer em ordem no histórico. O ganho é contado após o comparecimento.</p>
     {!ready ? <p className="text-sm">Configure a captação, duas etapas distintas e a coleta de eventos em <Link className="underline" to="/conexoes">Conexões</Link>.</p>
@@ -36,6 +43,30 @@ export function HistoricalFunnel({ connectionId, connected, leads, from, schedul
         <p className="mb-2 text-xs text-muted-foreground">Primeiro evento em {new Date(first).toLocaleString("pt-BR")}. {num(result.excluded)} negócios ficaram fora da cobertura conhecida. Os eventos são acompanhados até a última atualização disponível.</p>
         <p className="mb-2 text-xs text-muted-foreground">A safra usa o pipeline e a captação atuais dos negócios. O denominador inclui todos os status e etapas atuais.</p>
         {source?.type === "set" && <p className="mb-2 text-xs text-muted-foreground">Um negócio pode aparecer em mais de uma captação.</p>}
+        {selectedChannel && <section className="my-4 space-y-3 rounded-md border bg-muted/20 p-4" aria-label="Gráfico de conversão por etapa">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Conversão por etapa</h3>
+            <label className="flex items-center gap-2 text-xs">Captação
+              <select className="max-w-48 rounded-md border bg-background px-2 py-1.5 text-sm" value={selectedChannel.source} onChange={(event) => setChannel(event.target.value)}>
+                {result.rows.map((row) => <option key={row.source} value={row.source}>{row.source}</option>)}
+              </select>
+            </label>
+          </div>
+          <ul className="space-y-3">
+            {transitions.map(({ name, base, next }) => {
+              const rate = base ? next / base : null;
+              return <li key={name} className="space-y-1">
+                <div className="flex flex-wrap justify-between gap-x-3 text-xs">
+                  <span>{name}</span>
+                  <span className="tabular-nums">{rate === null ? "Sem base" : `${pct(rate)} · ${num(next)} de ${num(base)}`}</span>
+                </div>
+                {rate !== null && <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${100 * rate}%` }} />
+                </div>}
+              </li>;
+            })}
+          </ul>
+        </section>}
         <SimpleTable rows={result.rows} empty="Nenhum negócio da safra está no intervalo de cobertura conhecida." cols={[
           { label: "Captação", cell: (row) => row.source },
           { label: "Leads", cell: (row) => num(row.leads), align: "right" },

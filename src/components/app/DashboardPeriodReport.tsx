@@ -13,6 +13,7 @@ import { matchesWonPeriod } from "@/lib/semantic-metrics";
 import { dealUrl, useDataset, useFilters } from "./data";
 import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
 import { useStageCoverage, useStageHistory } from "./use-stage-history";
+import { WonReconciliation } from "./WonReconciliation";
 
 const PAGE_SIZE = 25;
 const formatDay = (value?: string | null) =>
@@ -37,6 +38,8 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
   const history = useStageHistory(conn?.id, historical && Boolean(conn?.webhook_id) && !invalid, from, to, filters.stageId);
   const coverage = useStageCoverage(conn?.id, historical && Boolean(conn?.webhook_id));
   const firstEvent = coverage.data?.firstAt;
+  const lastReceivedAt = coverage.data?.lastReceivedAt;
+  const quietHours = lastReceivedAt ? Math.floor((Date.now() - Date.parse(lastReceivedAt)) / 3_600_000) : null;
   const uncovered = Boolean(firstEvent && (!from || from <= localDay(new Date(firstEvent))));
 
   const setPage = (page: number) => setPagination({ filters, page });
@@ -171,7 +174,8 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
         {coverage.isError ? <p role="alert" className="text-sm">Não foi possível verificar a cobertura.</p>
           : coverage.isLoading ? <p role="status" className="text-sm">Verificando cobertura…</p>
           : firstEvent ? <div className="space-y-2 text-sm">
-            <p>Primeiro evento em {new Date(firstEvent).toLocaleString("pt-BR")}. Último recebimento em {coverage.data?.lastReceivedAt ? new Date(coverage.data.lastReceivedAt).toLocaleString("pt-BR") : "—"}.</p>
+            <p>Primeiro evento em {new Date(firstEvent).toLocaleString("pt-BR")}. Último recebimento em {lastReceivedAt ? new Date(lastReceivedAt).toLocaleString("pt-BR") : "—"}.</p>
+            {quietHours !== null && quietHours >= 48 && <p role="status" className="rounded-md border bg-muted px-3 py-2 font-medium">Nenhum evento recebido há {num(quietHours)} horas. O histórico pode estar desatualizado.</p>}
             {uncovered && <p role="status" className="text-muted-foreground">O período inclui datas sem cobertura conhecida antes do primeiro evento ou no dia dele.</p>}
           </div>
           : <p className="text-sm text-muted-foreground">A conexão ainda não recebeu eventos.</p>}
@@ -259,6 +263,7 @@ export function DashboardPeriodReport({ mode, financial = false }: { mode: "won"
           </div>}
         </Panel>
         </div>
+        {isWon && financial && <WonReconciliation deals={rows} />}
       </>}
     </div>
   );

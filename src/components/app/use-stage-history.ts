@@ -11,6 +11,7 @@ export function useStageCoverage(connectionId: string | undefined, enabled: bool
     queryKey: ["stage-coverage", user?.id, connectionId],
     enabled: Boolean(enabled && connectionId && user),
     staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
     queryFn: () => {
       if (!connectionId) throw new Error("Conexão indisponível.");
       return read({ data: { connectionId } });
