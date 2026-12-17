@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_app/dashboard")({
 });
 
 function Dashboard() {
-  const [view, setView] = useState<"management" | "won" | "stage" | "overview">("won");
+  const [view, setView] = useState<"overview" | "management" | "won" | "stage">("overview");
   return (
     <>
       <PageHeader title="Painel comercial" />
@@ -27,11 +27,11 @@ function Dashboard() {
         <Tabs value={view} onValueChange={(value) => {
           if (value === "management" || value === "won" || value === "stage" || value === "overview") setView(value);
         }} className="gap-4">
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-fit sm:flex-wrap [&>button]:whitespace-normal">
-            <TabsTrigger value="won"><Trophy aria-hidden className="size-3.5" /> Ganhos</TabsTrigger>
-            <TabsTrigger value="management"><Hospital aria-hidden className="size-3.5" /> Gestão da clínica</TabsTrigger>
-            <TabsTrigger value="stage"><CalendarDays aria-hidden className="size-3.5" /> Entrada na etapa</TabsTrigger>
+          <TabsList aria-label="Relatórios do painel comercial" className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-fit sm:flex-wrap [&>button]:min-h-10 [&>button]:whitespace-normal">
             <TabsTrigger value="overview"><LayoutDashboard aria-hidden className="size-3.5" /> Visão geral</TabsTrigger>
+            <TabsTrigger value="management"><Hospital aria-hidden className="size-3.5" /> Gestão da clínica</TabsTrigger>
+            <TabsTrigger value="won"><Trophy aria-hidden className="size-3.5" /> Ganhos</TabsTrigger>
+            <TabsTrigger value="stage"><CalendarDays aria-hidden className="size-3.5" /> Entrada na etapa</TabsTrigger>
           </TabsList>
           <FiltersBar
             data={ds.data}
@@ -43,10 +43,10 @@ function Dashboard() {
             filtersLoading={ds.savedFilters.isLoading}
             filtersError={ds.savedFilters.error?.message}
           />
-          <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
-          <TabsContent value="management"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /></TabsContent>
-          <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" active={view === "stage"} /></TabsContent>
           <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
+          <TabsContent value="management"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /></TabsContent>
+          <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
+          <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" active={view === "stage"} /></TabsContent>
         </Tabs>
       )}</DataGate>
     </>
