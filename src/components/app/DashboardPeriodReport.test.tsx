@@ -50,7 +50,11 @@ it("displays amounts and totals in their own currencies", () => {
     { ...olderWin, currency: "BRL", value: 100.25 },
     { ...olderWin, id: 2, currency: "USD", value: 250.5 },
   ]);
-  expect(screen.getAllByText(/R\$\s*100,25.*US\$\s*250,50/)).toHaveLength(2);
+  for (const label of ["Valor vendido", "Ticket médio"]) {
+    const card = screen.getByText(label).parentElement!.parentElement!;
+    expect(card).toHaveTextContent(/R\$\s*100,25/);
+    expect(card).toHaveTextContent(/US\$\s*250,50/);
+  }
 });
 
 it("uses stage and last recorded change with inclusive dates", () => {

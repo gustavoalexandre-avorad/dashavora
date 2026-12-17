@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Wallet, Users, CalendarDays, Target, Ticket, Trophy, ChartColumn, ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, Inbox, Plug } from "lucide-react";
@@ -33,6 +34,44 @@ export function Panel({ title, children, className, action }: { title?: string; 
   );
 }
 
+// Measure the formatted string, including its currency symbol and separators.
+export function MetricValue({ value }: { value: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const element = box.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const lines = Array.from(element.querySelectorAll("span"));
+    function fit() {
+      const width = element?.clientWidth;
+      if (!width) return;
+      for (const line of lines) line.style.fontSize = "";
+      const widest = Math.max(...lines.map(line => line.getBoundingClientRect().width));
+      if (widest > width) {
+        for (const line of lines) line.style.fontSize = ((width - 1) / widest) + "em";
+      }
+    }
+    let lastWidth = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width !== lastWidth) {
+        lastWidth = entry.contentRect.width;
+        fit();
+      }
+    });
+    fit();
+    observer.observe(element);
+    document.fonts?.addEventListener("loadingdone", fit);
+    return () => {
+      observer.disconnect();
+      document.fonts?.removeEventListener("loadingdone", fit);
+    };
+  }, [value]);
+  return <span ref={box} className="mt-2 block w-full min-w-0 text-left text-3xl font-semibold leading-tight tracking-tight tabular-nums">
+    {value.split(" · ").map((amount, index) =>
+      <span key={index} className="block w-max whitespace-nowrap">{amount}</span>
+    )}
+  </span>;
+}
+
 export function KpiCard({ label, value, current, previous, format, to, hint, invert, featured }: {
   label: string; value: string; current?: number | null | undefined; previous?: number | null | undefined; format?: string; to?: string; hint?: string | undefined; invert?: boolean; featured?: boolean;
 }) {
@@ -50,10 +89,10 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
     <div className={cn("report-surface group relative flex h-full min-w-0 flex-col p-4 text-left transition-colors sm:p-5",
       to && "hover:border-primary/40")} style={{ borderTop: "3px solid " + color, background: `linear-gradient(135deg, ${color}0e, transparent 70%), var(--card)` }}>
       <div className="flex items-center justify-between gap-2 text-sm font-medium">
-        <span className="min-w-0 break-words">{label}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
         <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ backgroundColor: color + "18", color }}><Icon aria-hidden className="size-5" /></span>
       </div>
-      <div className="mt-2 break-words text-[clamp(1.2rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.045em] tabular-nums">{value}</div>
+      <MetricValue value={value} />
       <div className="mt-auto flex flex-wrap items-center gap-1 pt-2.5 text-xs">
         {ch !== null ? (
           <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold tabular-nums", good ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive")}>
@@ -81,7 +120,7 @@ export function Ranking({ items, color = "#3b82f6" }: {
     {items.map(({ name, value, display }, index) => (
       <li key={index} className="space-y-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-          <span className="min-w-0 break-words">{name || "Sem identificação"}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{name || "Sem identificação"}</span>
           <strong className="font-semibold tabular-nums">{display ?? value.toLocaleString("pt-BR")}</strong>
         </div>
         <div aria-hidden className="h-2 rounded-full bg-muted">
@@ -125,7 +164,7 @@ export function SimpleTable<T>({ rows, cols, empty = "Nenhum registro para os fi
       </TableHeader>
       <TableBody>
         {rows.map((r, i) => (
-          <TableRow key={i}>{cols.map((c) => <TableCell key={c.label} className={cn("tabular", c.align === "right" && "text-right")}>{c.cell(r)}</TableCell>)}</TableRow>
+          <TableRow key={i}>{cols.map((c) => <TableCell key={c.label} className={cn("tabular", c.align === "right" ? "text-right whitespace-nowrap" : "max-w-80 whitespace-normal [overflow-wrap:anywhere]")}>{c.cell(r)}</TableCell>)}</TableRow>
         ))}
       </TableBody>
     </Table>

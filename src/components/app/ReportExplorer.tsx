@@ -50,7 +50,7 @@ import { pctChange, num, type Deal } from "@/lib/metrics";
 import { listReports, saveReport, deleteReport } from "@/lib/reports.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { useDataset, useFilters, dealUrl } from "./data";
-import { HBar, SimpleTable, ExtLink, Panel } from "./ui";
+import { HBar, SimpleTable, ExtLink, Panel, MetricValue } from "./ui";
 import { useSingleFlight } from "@/hooks/use-single-flight";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 
@@ -487,11 +487,11 @@ export function ReportExplorer({
       {view === "kpi" && (
         <Button
           variant="outline"
-          className="h-auto w-full flex-col items-start p-6"
+          className="h-auto w-full min-w-0 flex-col items-start whitespace-normal p-5 text-left"
           onClick={() => setSelected({ title: metric.label, deals: ds.deals })}
         >
           <span className="text-xs text-muted-foreground">{metric.label}</span>
-          <span className="mt-2 text-3xl font-semibold">{format(total)}</span>
+          <MetricValue value={format(total)} />
           <span className="mt-2 text-xs">{num(ds.deals.length)} negócios únicos</span>
         </Button>
       )}

@@ -189,11 +189,11 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
       {historical && history.isSuccess && !rows.length && <Panel><p className="text-sm text-muted-foreground">Nenhuma mudança com etapa anterior e etapa de destino foi encontrada neste recorte.</p></Panel>}
       {!invalid && (!historical || (history.isSuccess && rows.length > 0)) && <>
         <h2 className="pt-2 text-lg font-semibold tracking-tight">{isWon ? "Resultado das vendas" : "Movimento nas etapas"}</h2>
-        {isWon && <div className="grid gap-4 md:grid-cols-3">
-          <button type="button" className="rounded-lg text-left" aria-label="Ver negócios ganhos" onClick={() => showDetails()}>
+        {isWon && <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+          <button type="button" className="min-w-0 rounded-lg text-left" aria-label="Ver negócios ganhos" onClick={() => showDetails()}>
             <KpiCard label="Negócios ganhos" value={num(rows.length)} hint="Cada negócio ganho conta uma vez" />
           </button>
-          <button type="button" className="rounded-lg text-left" aria-label="Ver negócios do valor vendido" onClick={() => showDetails()}>
+          <button type="button" className="min-w-0 rounded-lg text-left" aria-label="Ver negócios do valor vendido" onClick={() => showDetails()}>
             <KpiCard featured label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Soma das vendas. O pagamento pode estar pendente." />
           </button>
           <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Valor vendido dividido pelo número de vendas em cada moeda" />

@@ -106,7 +106,7 @@ function Activities() {
           Mostrando a leitura de {new Date(q.data.fetchedAt).toLocaleString("pt-BR")} enquanto busca a versão atual do Pipedrive…
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
         <KpiCard label="Atividades registradas" value={num(m.total)} />
         <KpiCard label="Concluídas" value={num(m.done)} />
         <KpiCard label="Atrasadas hoje" value={num(m.overdue)} />

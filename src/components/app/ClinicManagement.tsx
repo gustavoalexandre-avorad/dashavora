@@ -42,7 +42,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
         <Button size="sm" variant="outline" onClick={onStages}>Ver entradas por dia</Button>
       </div>
     </div>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
       <KpiCard featured label="Valor vendido" value={report.amounts.map((row) => money(row.wonValue, row.key)).join(" · ") || "—"} current={singleCurrency?.wonValue} previous={previousCurrency?.wonValue} hint="Valor dos negócios ganhos no recorte" />
       <KpiCard label="Negócios ganhos" value={num(report.wins)} current={report.wins} previous={data?.partialSince ? undefined : report.previousWins} hint={filters.wonFrom || filters.wonTo ? "Pela data do ganho" : "Todo o histórico disponível"} />
       <KpiCard label="Ticket médio" value={report.amounts.map((row) => row.avgTicket === null ? "—" : money(row.avgTicket, row.key)).join(" · ") || "—"} current={singleCurrency?.avgTicket} previous={previousCurrency?.avgTicket} hint="Valor por negócio ganho" />
