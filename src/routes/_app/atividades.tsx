@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { getActivities, type Activity } from "@/lib/activities.functions";
 import { activitySummary } from "@/lib/activity-metrics";
 import { DataGate } from "@/components/app/DataGate";
+import { ActivityAgendaReport } from "@/components/app/ActivityAgendaReport";
 import { useDataset } from "@/components/app/data";
 import { KpiCard, PageHeader, SimpleTable } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -112,6 +113,7 @@ function Activities() {
         <KpiCard label="Atrasadas hoje" value={num(m.overdue)} />
         <KpiCard label="Concluídas no prazo · datas válidas" value={pct(m.onTimeRate)} />
       </div>
+      <ActivityAgendaReport activities={all} fetchedAt={q.data.fetchedAt} />
       <KpiCard
         label="Negócios abertos sem atividade futura registrada"
         value={num(noNext.length)}
