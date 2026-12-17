@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { DataGate } from "@/components/app/DataGate";
 import { HistoricalFunnel } from "@/components/app/HistoricalFunnel";
-import { PageHeader, Panel, SimpleTable } from "@/components/app/ui";
+import { PageHeader, Panel, Ranking } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { applyFilters, customValueToKeys, groupBuckets, num, type Deal, type Filters } from "@/lib/metrics";
 import { dealsForBasis, findFunnelStages, type FunnelStages } from "@/lib/crc-funnel";
@@ -66,12 +66,15 @@ function FunnelBlock({ title, deals, st, filters }: { title: string; deals: Deal
   const stages = [...new Map([st.entry, st.scheduled, st.attended].flatMap((stage) => stage ? [[stage.id, stage] as const] : [])).values()];
   return (
     <Panel title={title}>
-      <p className="mb-3 text-sm text-muted-foreground">Entradas registradas usam a data da última mudança para a etapa atual.</p>
-      <SimpleTable rows={stages} cols={[
-        { label: "Etapa atual", cell: (stage) => stage.name },
-        { label: "Criados no período", cell: (stage) => num(created.filter((deal) => deal.stageId === stage.id).length), align: "right" },
-        { label: "Entradas registradas no período", cell: (stage) => num(changed.filter((deal) => deal.stageId === stage.id).length), align: "right" },
-      ]} empty="Nenhuma etapa identificada para este pipeline." />
+      <p className="mb-4 text-sm text-muted-foreground">Só aparecem negócios que ainda estão na etapa. Um negócio pode entrar nas duas colunas. Não some os números.</p>
+      {stages.length ? <div className="grid gap-6 sm:grid-cols-2">
+        {[created, changed].map((list, i) => <div key={i}>
+          <h3 className="mb-3 text-sm font-semibold">{i ? "Entraram na etapa no período" : "Foram criados no período"}</h3>
+          <Ranking color={i ? "#a855f7" : "#3b82f6"} items={stages.map(stage => ({
+            name: stage.name, value: list.filter(deal => deal.stageId === stage.id).length,
+          }))} />
+        </div>)}
+      </div> : <p>Nenhuma etapa identificada para este pipeline.</p>}
     </Panel>
   );
 }

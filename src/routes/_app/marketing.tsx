@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
-import { EmptyState, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
+import { EmptyState, Ranking, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { brl, customValueToKeys, groupBy, groupBuckets, num, pct, reachedStage } from "@/lib/metrics";
@@ -46,8 +46,8 @@ function Page() {
           <>
             <PageHeader title="Marketing e Aquisição" description={`Negócios criados no período, agrupados por ${field.name}.`} actions={picker} />
             {rows.length > 0 && <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title="Negócios criados por captação"><HBar data={rows.slice(0, 10)} dataKey="total" nameKey="key" /></Panel>
-              <Panel title="Valor vendido dos negócios criados no período"><HBar data={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10)} dataKey="wonValue" nameKey="key" formatter={brl} /></Panel>
+              <Panel title="De onde vieram os novos negócios?"><Ranking color="#3b82f6" items={rows.slice(0, 10).map(row => ({ name: row.key, value: row.total }))} /></Panel>
+              <Panel title="Quanto esses negócios geraram em vendas?"><Ranking color="#0e9d8b" items={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10).map(row => ({ name: row.key, value: row.wonValue, display: brl(row.wonValue) }))} /></Panel>
             </div>}
             <Panel title="Desempenho por captação">
               {field.type === "set" && <p className="mb-3 text-xs text-muted-foreground">Um negócio pode aparecer em mais de uma captação.</p>}

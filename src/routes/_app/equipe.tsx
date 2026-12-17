@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
-import { HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
+import { Ranking, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { brl, groupBy, groupBuckets, num, pct } from "@/lib/metrics";
 
 export const Route = createFileRoute("/_app/equipe")({
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_app/equipe")({
 function Page() {
   return (
     <>
-      <PageHeader title="Equipe e Produtividade" description="Distribuição de leads e atividades concluídas por responsável." />
+      <PageHeader title="Equipe e Produtividade" description="Quantos negócios cada pessoa recebeu? e atividades concluídas por responsável." />
       <DataGate>
         {({ deals, filters }) => {
           const buckets = groupBuckets(deals, (d) => d.ownerName);
@@ -24,8 +24,8 @@ function Page() {
           return (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Distribuição de leads"><HBar data={rows} dataKey="total" nameKey="key" /></Panel>
-                <Panel title="Atividades concluídas"><HBar data={[...rows].sort((a, b) => b.acts - a.acts)} dataKey="acts" nameKey="key" /></Panel>
+                <Panel title="Distribuição de leads"><Ranking color="#3b82f6" items={rows.map(row => ({ name: row.key, value: row.total }))} /></Panel>
+                <Panel title="Quantas tarefas cada pessoa concluiu?"><Ranking color="#6366f1" items={[...rows].sort((a, b) => b.acts - a.acts).map(row => ({ name: row.key, value: row.acts }))} /></Panel>
               </div>
               <Panel title="Produtividade comercial">
                 <SimpleTable rows={rows} cols={[

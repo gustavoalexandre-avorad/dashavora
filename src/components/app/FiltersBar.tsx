@@ -52,8 +52,8 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
   );
 
   return (
-    <div aria-label="Filtros do relatório" role="group" className="report-surface report-filters">
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 border-b pb-2">
+    <div aria-label="Filtros do relatório" role="group" className="report-surface report-filters [&>button[role=combobox]]:min-w-0 [&>button[role=combobox]]:grow">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold">
           <SlidersHorizontal aria-hidden="true" className="size-3.5 text-primary" /> Filtros
         </div>

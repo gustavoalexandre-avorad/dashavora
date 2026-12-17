@@ -6,7 +6,7 @@ import { clinicManagement } from "@/lib/clinic-management";
 import { localDay } from "@/lib/filter-state";
 import { num } from "@/lib/metrics";
 import { dealUrl, useDataset } from "./data";
-import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
+import { ExtLink, KpiCard, Panel, Ranking, SimpleTable } from "./ui";
 import { ClinicAgenda } from "./ClinicAgenda";
 
 const PAGE_SIZE = 10;
@@ -48,7 +48,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
       <KpiCard label="Ticket médio" value={report.amounts.map((row) => row.avgTicket === null ? "—" : money(row.avgTicket, row.key)).join(" · ") || "—"} current={singleCurrency?.avgTicket} previous={previousCurrency?.avgTicket} hint="Valor por negócio ganho" />
       <KpiCard label="Negócios criados" value={num(report.leads)} hint="Pelo período de criação" />
     </div>
-    <Panel title="Negócios para acompanhar" action={
+    <Panel title="Quem precisa de acompanhamento?" action={
       <Select value={String(days)} onValueChange={(value) => { setDays(Number(value)); setPage({ index: 0, filters }); }}>
         <SelectTrigger aria-label="Dias sem mudar de etapa" className="w-36"><SelectValue /></SelectTrigger>
         <SelectContent>{[7, 14, 30].map((n) => <SelectItem key={n} value={String(n)}>{n}+ dias na etapa</SelectItem>)}</SelectContent>
@@ -81,10 +81,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
       </Panel>
       <Panel title="Por que os negócios foram perdidos?">
         <p className="mb-3 text-sm text-muted-foreground">Motivos registrados nos negócios criados no período que estão perdidos hoje.</p>
-        <SimpleTable rows={report.losses} cols={[
-          { label: "Motivo", cell: (row) => row.key },
-          { label: "Negócios", cell: (row) => num(row.total), align: "right" },
-        ]} />
+        <Ranking color="#e0559a" items={report.losses.map(row => ({ name: row.key, value: row.total }))} />
       </Panel>
     </div>
   </div>;

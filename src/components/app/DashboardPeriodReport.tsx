@@ -11,7 +11,7 @@ import { currentMonth, localDay } from "@/lib/filter-state";
 import { exportReport } from "@/lib/report-engine";
 import { matchesWonPeriod } from "@/lib/semantic-metrics";
 import { dealUrl, useDataset, useFilters } from "./data";
-import { ExtLink, KpiCard, Panel, SimpleTable } from "./ui";
+import { ExtLink, KpiCard, Panel, Ranking, SimpleTable } from "./ui";
 import { useStageCoverage, useStageHistory } from "./use-stage-history";
 import { WonReconciliation } from "./WonReconciliation";
 
@@ -244,6 +244,10 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
             </Select>}
             {breakdown !== "source" || source ? <>
               {breakdown === "source" && source && <p className="mb-2 text-xs text-muted-foreground">Campo do Pipedrive: {source.name}{source.type === "set" && ". Um negócio pode contar em mais de uma origem."}</p>}
+              {breakdownRows.length > 0 && <div className="mb-4">
+                <p className="mb-3 text-xs text-muted-foreground">Vendas fechadas{breakdownRows.length > 5 ? " · 5 maiores resultados" : ""}</p>
+                <Ranking color="#0e9d8b" items={breakdownRows.slice(0, 5).map(row => ({ name: row.name, value: row.count }))} />
+              </div>}
               <div className="min-w-0">
                 <SimpleTable rows={breakdownRows} cols={[
                   { label: breakdown === "owner" ? "Responsável" : breakdown === "pipeline" ? "Pipeline" : "Captação", cell: (row) => row.name },

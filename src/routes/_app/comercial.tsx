@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ModuleAnalysis } from "@/components/app/ModuleAnalysis";
 import { DataGate } from "@/components/app/DataGate";
 import { dealUrl } from "@/components/app/data";
-import { ExtLink, HBar, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
+import { ExtLink, Ranking, PageHeader, Panel, SimpleTable } from "@/components/app/ui";
 import { brl, funnel, groupBy, num, pct } from "@/lib/metrics";
 import { StrategicReports } from "@/components/app/StrategicReports";
 
@@ -29,20 +29,16 @@ function Page() {
           return (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Distribuição atual por etapa">
-                  <p className="mb-3 text-xs text-muted-foreground">Etapa atual não comprova passagem por etapas anteriores. Conversões históricas exigem registros de transição.</p>
-                  <SimpleTable rows={fn} cols={[
-                    ...(!pipelineId ? [{ label: "Pipeline", cell: (r: (typeof fn)[number]) => r.pipeline }] : []),
-                    { label: "Etapa", cell: (r) => r.name },
-                    { label: "Nesta etapa", cell: (r) => num(r.reached), align: "right" },
-                  ]} />
+                <Panel title="Onde estão os negócios hoje?">
+                  <p className="mb-3 text-xs text-muted-foreground">Cada negócio aparece apenas na etapa em que está agora.</p>
+                  <Ranking items={fn.map(row => ({ name: pipelineId ? row.name : row.pipeline + " · " + row.name, value: row.reached }))} />
                 </Panel>
-                <Panel title="Motivos de perda">
-                  {lost.length ? <HBar data={lost.slice(0, 8)} dataKey="total" nameKey="key" />
+                <Panel title="Por que perdemos vendas?">
+                  {lost.length ? <Ranking color="#e0559a" items={lost.slice(0, 8).map(row => ({ name: row.key, value: row.total }))} />
                     : <p className="py-6 text-center text-sm text-muted-foreground">Nenhum negócio perdido no recorte.</p>}
                 </Panel>
               </div>
-              <Panel title="Conversão por responsável">
+              <Panel title="Quantos negócios cada pessoa fechou?">
                 <SimpleTable rows={owners} cols={[
                   { label: "Responsável", cell: (r) => ownerNames.get(r.key) || "Sem responsável" },
                   { label: "Negócios", cell: (r) => num(r.total), align: "right" },

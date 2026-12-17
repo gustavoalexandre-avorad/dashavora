@@ -72,6 +72,29 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
   return to ? <Link to={to} className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring">{body}</Link> : body;
 }
 
+export function Ranking({ items, color = "#3b82f6" }: {
+  items: { name: string; value: number; display?: string }[]; color?: string;
+}) {
+  const peak = items.reduce((max, item) => Math.max(max, Math.abs(item.value)), 0);
+  if (!items.length) return <p className="py-5 text-sm text-muted-foreground">Nenhum resultado neste período.</p>;
+  return <ol className="space-y-3">
+    {items.map(({ name, value, display }, index) => (
+      <li key={index} className="space-y-1.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+          <span className="min-w-0 break-words">{name || "Sem identificação"}</span>
+          <strong className="font-semibold tabular-nums">{display ?? value.toLocaleString("pt-BR")}</strong>
+        </div>
+        <div aria-hidden className="h-2 rounded-full bg-muted">
+          <div className="h-full rounded-full motion-safe:transition-[width]" style={{
+            width: (peak ? 100 * Math.abs(value) / peak : 0) + "%",
+            backgroundColor: value < 0 ? "var(--destructive)" : color,
+          }} />
+        </div>
+      </li>
+    ))}
+  </ol>;
+}
+
 export function HBar({ data, dataKey, nameKey, formatter, height = 260 }: {
   data: object[]; dataKey: string; nameKey: string; formatter?: (n: number) => string; height?: number;
 }) {
