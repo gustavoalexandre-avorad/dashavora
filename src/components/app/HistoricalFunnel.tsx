@@ -41,7 +41,7 @@ export function HistoricalFunnel({ connectionId, connected, leads, from, schedul
       : !first ? <p className="text-sm">A conexão ainda não recebeu eventos.</p>
       : result && <>
         <p className="mb-2 text-xs text-muted-foreground">Primeiro evento em {new Date(first).toLocaleString("pt-BR")}. {num(result.excluded)} negócios ficaram fora da cobertura conhecida. Os eventos são acompanhados até a última atualização disponível.</p>
-        <p className="mb-2 text-xs text-muted-foreground">A safra usa o pipeline e a captação atuais dos negócios. O denominador inclui todos os status e etapas atuais.</p>
+        <p className="mb-2 text-xs text-muted-foreground">O gráfico acompanha os mesmos negócios desde a criação. As barras comparam cada etapa com o total inicial. As porcentagens comparam uma etapa com a anterior.</p>
         {source?.type === "set" && <p className="mb-2 text-xs text-muted-foreground">Um negócio pode aparecer em mais de uma captação.</p>}
         {selectedChannel && <section className="my-4 space-y-3 rounded-md border bg-muted/20 p-4" aria-label="Gráfico de conversão por etapa">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -52,20 +52,24 @@ export function HistoricalFunnel({ connectionId, connected, leads, from, schedul
               </select>
             </label>
           </div>
-          <ul className="space-y-3">
-            {transitions.map(({ name, base, next }) => {
-              const rate = base ? next / base : null;
-              return <li key={name} className="space-y-1">
-                <div className="flex flex-wrap justify-between gap-x-3 text-xs">
-                  <span>{name}</span>
-                  <span className="tabular-nums">{rate === null ? "Sem base" : `${pct(rate)} · ${num(next)} de ${num(base)}`}</span>
+          <ol className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[
+              { label: "Negócios criados", value: selectedChannel.leads, color: "#3b82f6" },
+              { label: "Agendaram", value: selectedChannel.scheduled, color: "#a855f7" },
+              { label: "Compareceram", value: selectedChannel.attended, color: "#e0559a" },
+              { label: "Fecharam a venda", value: selectedChannel.won, color: "#0e9d8b" },
+            ].map(({ label, value, color }, index) => {
+              const step = transitions[index - 1];
+              return <li key={label} className="flex min-w-0 flex-col rounded-xl border bg-card p-3">
+                <span className="text-sm font-medium">{label}</span>
+                <strong className="my-2 text-2xl tabular-nums">{num(value)}</strong>
+                <div aria-hidden className="mt-auto flex h-16 items-end rounded-md bg-muted">
+                  <div className="w-full rounded-md" style={{ height: (selectedChannel.leads ? value / selectedChannel.leads * 100 : 0) + "%", backgroundColor: color }} />
                 </div>
-                {rate !== null && <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${100 * rate}%` }} />
-                </div>}
+                <span className="mt-2 text-xs text-muted-foreground">{!step ? "Ponto de partida" : step.base ? pct(value / step.base) + " da etapa anterior" : "Sem base para comparar"}</span>
               </li>;
             })}
-          </ul>
+          </ol>
         </section>}
         <SimpleTable rows={result.rows} empty="Nenhum negócio da safra está no intervalo de cobertura conhecida." cols={[
           { label: "Captação", cell: (row) => row.source },

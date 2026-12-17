@@ -130,7 +130,8 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
 
   return (
     <div className="space-y-4">
-      <Panel title={isWon ? "Período de ganho" : "Data de entrada na etapa"}>
+      <section className="report-surface p-4">
+        <h2 className="mb-1 text-sm font-semibold">{isWon ? "Período de ganho" : "Data de entrada na etapa"}</h2>
         <p className="mb-3 text-sm text-muted-foreground">
           {isWon ? "Escolha quando a venda foi fechada. Deixe as datas em branco para ver todas as vendas."
             : historical
@@ -171,7 +172,7 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
           }}>Este mês</Button>
         </div>
         {invalid && <p role="alert" className="mt-2 text-sm text-destructive">A data final deve ser igual ou posterior à inicial.</p>}
-      </Panel>
+      </section>
       {historical && !conn?.webhook_id && <Panel><p className="text-sm text-muted-foreground">Ative a coleta de eventos em <Link className="underline" to="/conexoes">Conexões</Link> para começar a registrar o histórico.</p></Panel>}
       {historical && conn?.webhook_id && <Panel title="Cobertura dos eventos">
         {coverage.isError ? <p role="alert" className="text-sm">Não foi possível verificar a cobertura.</p>
@@ -187,7 +188,8 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
       {historical && history.isError && <p role="alert" className="text-sm text-destructive">Não foi possível carregar o histórico. <Button variant="outline" size="sm" onClick={() => void history.refetch()}>Tentar novamente</Button></p>}
       {historical && history.isSuccess && !rows.length && <Panel><p className="text-sm text-muted-foreground">Nenhuma mudança com etapa anterior e etapa de destino foi encontrada neste recorte.</p></Panel>}
       {!invalid && (!historical || (history.isSuccess && rows.length > 0)) && <>
-        {isWon && <div className="grid gap-3 sm:grid-cols-3">
+        <h2 className="pt-2 text-lg font-semibold tracking-tight">{isWon ? "Resultado das vendas" : "Movimento nas etapas"}</h2>
+        {isWon && <div className="grid gap-4 md:grid-cols-3">
           <button type="button" className="rounded-lg text-left" aria-label="Ver negócios ganhos" onClick={() => showDetails()}>
             <KpiCard label="Negócios ganhos" value={num(rows.length)} hint="Cada negócio ganho conta uma vez" />
           </button>
@@ -196,7 +198,7 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
           </button>
           <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Valor vendido dividido pelo número de vendas em cada moeda" />
         </div>}
-        <div className={isWon ? "grid min-w-0 gap-4 xl:grid-cols-2" : ""}>
+        <div className={isWon ? "grid min-w-0 gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : ""}>
           <Panel title={isWon ? "Quantas vendas fechamos por mês?" : "Quantas entradas houve por dia?"} action={
             <div className="flex rounded-lg border p-0.5">
               {["Gráfico", "Lista"].map((name, i) => <button key={name} type="button" aria-pressed={chart === (i === 0)} onClick={() => setChart(i === 0)}
@@ -248,14 +250,15 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
                 <p className="mb-3 text-xs text-muted-foreground">Vendas fechadas{breakdownRows.length > 5 ? " · 5 maiores resultados" : ""}</p>
                 <Ranking color="#0e9d8b" items={breakdownRows.slice(0, 5).map(row => ({ name: row.name, value: row.count }))} />
               </div>}
-              <div className="min-w-0">
+              <details className="min-w-0 border-t pt-3">
+                <summary className="cursor-pointer text-sm font-medium">Ver todos os valores e tíquetes médios</summary>
                 <SimpleTable rows={breakdownRows} cols={[
                   { label: breakdown === "owner" ? "Responsável" : breakdown === "pipeline" ? "Pipeline" : "Captação", cell: (row) => row.name },
                   { label: "Ganhos", cell: (row) => num(row.count), align: "right" },
                   { label: "Valor vendido", cell: (row) => row.amounts.map(({ key, wonValue }) => money(wonValue, key)).join(" · "), align: "right" },
                   { label: "Ticket médio", cell: (row) => row.amounts.map(({ key, avgTicket }) => avgTicket === null ? "—" : money(avgTicket, key)).join(" · "), align: "right" },
                 ]} />
-              </div>
+              </details>
             </> : <p className="text-sm text-muted-foreground">Mapeie o campo de origem em <Link className="font-medium text-primary underline" to="/conexoes">Conexões</Link>.</p>}
           </Panel>}
         </div>

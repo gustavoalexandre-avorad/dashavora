@@ -26,7 +26,7 @@ function Dashboard() {
       <DataGate>{(ds) => (
         <Tabs value={view} onValueChange={(value) => {
           if (value === "management" || value === "won" || value === "stage" || value === "overview") setView(value);
-        }} className="space-y-4">
+        }} className="gap-4">
           <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-fit sm:flex-wrap [&>button]:whitespace-normal">
             <TabsTrigger value="won"><Trophy aria-hidden className="size-3.5" /> Ganhos</TabsTrigger>
             <TabsTrigger value="management"><Hospital aria-hidden className="size-3.5" /> Gestão da clínica</TabsTrigger>
@@ -68,11 +68,15 @@ function DashboardContent() {
           const attP = att ? reachedStage(prevDeals, data.stages, att) : 0;
           return (
             <>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <h2 className="text-lg font-semibold">Negócios e etapas atuais</h2>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard label="Total de leads" value={num(k.total)} current={k.total} previous={p.total} to="/marketing" />
                 <KpiCard label="Na etapa de agendamento" value={schC === null ? "—" : num(schC)} current={schC ?? undefined} previous={schP} hint={schC === null ? "mapear etapa em Conexões" : undefined} to={schC === null ? "/conexoes" : "/comercial"} />
                 <KpiCard label="Na etapa de comparecimento" value={attC === null ? "—" : num(attC)} current={attC ?? undefined} previous={attP} hint={attC === null ? "mapear etapa em Conexões" : undefined} to={attC === null ? "/conexoes" : "/comercial"} />
                 <KpiCard label="Negócios ganhos" value={num(k.won)} current={k.won} previous={p.won} to="/comercial" />
+              </div>
+              <h2 className="pt-2 text-lg font-semibold">Resultado das vendas</h2>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard label="Valor vendido" value={brl(k.wonValue)} current={k.wonValue} previous={p.wonValue} to="/financeiro" />
                 <KpiCard label="Ticket médio" value={brl(k.avgTicket)} current={k.avgTicket} previous={p.avgTicket} to="/financeiro" />
                 <KpiCard label="Conversão geral" value={pct(k.conversion)} current={k.conversion} previous={p.conversion} to="/comercial" />

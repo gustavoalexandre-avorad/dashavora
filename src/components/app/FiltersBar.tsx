@@ -27,6 +27,12 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
   savedFilters?: PipedriveDealFilter[]; filtersLoading?: boolean; filtersError?: string | undefined;
 }) {
   const { filters, setFilters } = useFilters();
+  const [expanded, setExpanded] = useState(false);
+  const activeCount = [filters.pipelineId, filters.ownerId, filters.pipedriveFilterId,
+    dashboard !== "stage" && filters.stageId, dashboard === "stage" && filters.status,
+  ].filter(Boolean).length + (filters.custom?.length ?? 0);
+  const compact = dashboard === "won" || dashboard === "stage";
+  const visible = !compact || expanded || activeCount > 0;
   const periodId = useMemo(() => !filters.from && !filters.to ? ALL : filters.from === currentMonth().from && filters.to === currentMonth().to ? "month" : PERIODS.find((p) => filters.from === daysAgo(p.days - 1) && filters.to === daysAgo(0))?.id ?? "custom", [filters.from, filters.to]);
   const stages = data.stages.filter((s) => !filters.pipelineId || s.pipelineId === filters.pipelineId).sort((a, b) => a.order - b.order);
 
@@ -54,9 +60,9 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
   return (
     <div aria-label="Filtros do relatório" role="group" className="report-surface report-filters [&>button[role=combobox]]:min-w-0 [&>button[role=combobox]]:grow">
       <div className="flex w-full flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold">
+        {compact && !activeCount ? <Button variant="outline" size="sm" aria-expanded={visible} onClick={() => setExpanded(!expanded)}><SlidersHorizontal className="size-4" />{visible ? "Recolher filtros" : "Filtrar negócios"}</Button> : <div className="flex items-center gap-2 text-xs font-semibold">
           <SlidersHorizontal aria-hidden="true" className="size-3.5 text-primary" /> Filtros
-        </div>
+        </div>}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {data.partialSince && <span role="status" className="text-primary">{refreshing ? "Dados parciais. Carregando histórico…" : "Exibindo dados parciais."}</span>}
           {fetchedAt && <span>Atualizado {new Date(fetchedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>}
@@ -65,6 +71,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
           </Button>
         </div>
       </div>
+      <div className={visible ? "contents" : "hidden"}>
       <Select value={String(filters.pipedriveFilterId ?? ALL)} onValueChange={(v) => setFilters(changePipedriveFilter(v === ALL ? null : Number(v)))} disabled={filtersLoading}>
         <SelectTrigger aria-label="Filtro de negócios do Pipedrive" className="h-8 w-[220px] text-xs"><SelectValue placeholder="Filtros do Pipedrive" /></SelectTrigger>
         <SelectContent>
@@ -131,6 +138,7 @@ export function FiltersBar({ data, fetchedAt, onRefresh, refreshing, dashboard, 
           </span>
         );
       })}
+      </div>
       {(!dashboard || dashboard === "overview") && filters.from && filters.to && filters.from > filters.to && <span role="alert" className="text-xs text-destructive">A data inicial deve ser anterior à final.</span>}
     </div>
   );

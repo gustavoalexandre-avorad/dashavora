@@ -48,6 +48,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
       <KpiCard label="Ticket médio" value={report.amounts.map((row) => row.avgTicket === null ? "—" : money(row.avgTicket, row.key)).join(" · ") || "—"} current={singleCurrency?.avgTicket} previous={previousCurrency?.avgTicket} hint="Valor por negócio ganho" />
       <KpiCard label="Negócios criados" value={num(report.leads)} hint="Pelo período de criação" />
     </div>
+    <ClinicAgenda />
     <Panel title="Quem precisa de acompanhamento?" action={
       <Select value={String(days)} onValueChange={(value) => { setDays(Number(value)); setPage({ index: 0, filters }); }}>
         <SelectTrigger aria-label="Dias sem mudar de etapa" className="w-36"><SelectValue /></SelectTrigger>
@@ -67,7 +68,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
         <Button size="sm" variant="outline" disabled={index === lastPage} onClick={() => setPage({ index: index + 1, filters })}>Próxima</Button>
       </div>}
     </Panel>
-    <ClinicAgenda />
+
     <div className="grid gap-4 xl:grid-cols-2">
       <Panel title="Quais canais trazem vendas?">
         {source ? <>
