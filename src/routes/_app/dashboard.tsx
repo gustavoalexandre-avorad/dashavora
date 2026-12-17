@@ -1,5 +1,6 @@
+import { Trophy, Hospital, CalendarDays, LayoutDashboard } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Legend, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { SavedDashboard } from "@/components/app/SavedDashboard";
 import { DataGate } from "@/components/app/DataGate";
 import { KpiCard, PageHeader, Panel } from "@/components/app/ui";
@@ -26,11 +27,11 @@ function Dashboard() {
         <Tabs value={view} onValueChange={(value) => {
           if (value === "management" || value === "won" || value === "stage" || value === "overview") setView(value);
         }} className="space-y-4">
-          <TabsList className="h-auto max-w-full flex-wrap justify-start">
-            <TabsTrigger value="won">Ganhos</TabsTrigger>
-            <TabsTrigger value="management">Gestão da clínica</TabsTrigger>
-            <TabsTrigger value="stage">Entrada na etapa</TabsTrigger>
-            <TabsTrigger value="overview">Visão geral</TabsTrigger>
+          <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:flex sm:w-fit sm:flex-wrap [&>button]:whitespace-normal">
+            <TabsTrigger value="won"><Trophy aria-hidden className="size-3.5" /> Ganhos</TabsTrigger>
+            <TabsTrigger value="management"><Hospital aria-hidden className="size-3.5" /> Gestão da clínica</TabsTrigger>
+            <TabsTrigger value="stage"><CalendarDays aria-hidden className="size-3.5" /> Entrada na etapa</TabsTrigger>
+            <TabsTrigger value="overview"><LayoutDashboard aria-hidden className="size-3.5" /> Visão geral</TabsTrigger>
           </TabsList>
           <FiltersBar
             data={ds.data}
@@ -78,9 +79,10 @@ function DashboardContent() {
                 <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
               </div>
               <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
-                <Panel title="Resultados por mês de criação" className="lg:col-span-3">
+                <Panel title="Dos negócios criados em cada mês, quantos foram ganhos?" className="lg:col-span-3">
                   <ResponsiveContainer className="report-chart" width="100%" height={260} minWidth={0} debounce={80}>
                     <AreaChart data={months}>
+                      <Legend />
                       <CartesianGrid vertical={false} stroke="var(--border)" />
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={32} />
@@ -90,7 +92,7 @@ function DashboardContent() {
                     </AreaChart>
                   </ResponsiveContainer>
                 </Panel>
-                <Panel title="Distribuição atual por etapa" className="lg:col-span-2" action={<Link to="/comercial" className="text-xs text-muted-foreground hover:text-foreground">Detalhes →</Link>}>
+                <Panel title="Onde estão os negócios hoje?" className="lg:col-span-2" action={<Link to="/comercial" className="text-xs text-muted-foreground hover:text-foreground">Detalhes →</Link>}>
                   <div className="space-y-2.5">
                     {fn.length === 0 && <p className="text-sm text-muted-foreground">Selecione um pipeline.</p>}
                     {fn.map((r) => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, Inbox, Plug } from "lucide-react";
+import { Wallet, Users, CalendarDays, Target, Ticket, Trophy, ChartColumn, ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, Inbox, Plug } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -23,8 +23,8 @@ export function Panel({ title, children, className, action }: { title?: string; 
   return (
     <section className={cn("report-surface min-w-0", className)}>
       {title && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3.5 sm:px-5">
-          <h2 className="min-w-0 text-balance text-sm font-semibold tracking-[-0.015em]">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-5 sm:px-5">
+          <h2 className="min-w-0 text-balance text-base font-semibold tracking-[-0.015em]">{title}</h2>
           {action}
         </div>
       )}
@@ -39,11 +39,19 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
   const ch = current != null && previous != null ? pctChange(current, previous) : null;
   const up = ch !== null && ch >= 0;
   const good = invert ? !up : up;
+  const [Icon, color] = /vendido|receita|faturamento/i.test(label) || featured ? [Wallet, "#0e9d8b"] as const
+    : /ganho|conclu/i.test(label) ? [Trophy, "#0e9d8b"] as const
+    : /ticket/i.test(label) ? [Ticket, "#6366f1"] as const
+    : /agendamento/i.test(label) ? [CalendarDays, "#a855f7"] as const
+    : /comparecimento/i.test(label) ? [Users, "#e0559a"] as const
+    : /taxa|conversão/i.test(label) ? [Target, "#6366f1"] as const
+    : [ChartColumn, "#3b82f6"] as const;
   const body = (
     <div className={cn("report-surface group relative flex h-full min-w-0 flex-col p-4 text-left transition-colors sm:p-5",
-      featured && "border-t-[3px] border-t-chart-1", to && "hover:border-primary/40")}>
-      <div className="flex items-start justify-between gap-2 text-xs font-medium text-muted-foreground">
-        {label}{to && <ArrowRight aria-hidden="true" className="size-3.5 shrink-0 opacity-65" />}
+      to && "hover:border-primary/40")} style={{ borderTop: "3px solid " + color, background: `linear-gradient(135deg, ${color}0e, transparent 70%), var(--card)` }}>
+      <div className="flex items-center justify-between gap-2 text-sm font-medium">
+        <span className="min-w-0 break-words">{label}</span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ backgroundColor: color + "18", color }}><Icon aria-hidden className="size-5" /></span>
       </div>
       <div className="mt-2 break-words text-[clamp(1.2rem,2.4vw,2rem)] font-semibold leading-tight tracking-[-0.045em] tabular-nums">{value}</div>
       <div className="mt-auto flex flex-wrap items-center gap-1 pt-2.5 text-xs">
@@ -53,9 +61,10 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
             {(Math.abs(ch) * 100).toFixed(1)}%
           </span>
         ) : (
-          <span className="text-muted-foreground">{hint ?? "sem base anterior"}</span>
+          <span className="text-muted-foreground">{hint ?? (previous != null ? "Sem comparação disponível" : "")}</span>
         )}
         {ch !== null && <span className="text-muted-foreground">vs período anterior</span>}
+        {to && <ArrowRight aria-hidden className="ml-auto size-4" />}
       </div>
       {format && <span className="sr-only">{format}</span>}
     </div>

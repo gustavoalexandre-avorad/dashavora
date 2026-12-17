@@ -26,6 +26,7 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
   const { filters, setFilters } = useFilters();
   const [stagePeriod, setStagePeriod] = useState<{ from?: string | undefined; to?: string | undefined }>({});
   const [breakdown, setBreakdown] = useState(financial ? "owner" : "source");
+  const [chart, setChart] = useState(!financial);
   const [stageBasis, setStageBasis] = useState("latest");
   const [pagination, setPagination] = useState({ filters, page: 0 });
   const [detail, setDetail] = useState<{ filters: typeof filters; date: string }>();
@@ -131,10 +132,10 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
     <div className="space-y-4">
       <Panel title={isWon ? "Período de ganho" : "Data de entrada na etapa"}>
         <p className="mb-3 text-sm text-muted-foreground">
-          {isWon ? "Negócios ganhos, de qualquer data de criação. Preencha as datas para restringir o período de ganho."
+          {isWon ? "Escolha quando a venda foi fechada. Deixe as datas em branco para ver todas as vendas."
             : historical
               ? "O histórico usa os eventos recebidos após a ativação da coleta. Os filtros de responsável e status usam os dados atuais do negócio."
-              : "A data corresponde à última mudança registrada no Pipedrive para a etapa atual."}
+              : "Mostra quem entrou na etapa escolhida e ainda está nela. Para incluir quem já saiu, escolha Histórico registrado."}
         </p>
         <div className="flex flex-wrap items-end gap-2">
           {!isWon && <div className="grid min-w-0 basis-full gap-1 text-xs font-medium sm:basis-52">
@@ -188,22 +189,37 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
       {!invalid && (!historical || (history.isSuccess && rows.length > 0)) && <>
         {isWon && <div className="grid gap-3 sm:grid-cols-3">
           <button type="button" className="rounded-lg text-left" aria-label="Ver negócios ganhos" onClick={() => showDetails()}>
-            <KpiCard label="Negócios ganhos" value={num(rows.length)} hint="Ver negócios" />
+            <KpiCard label="Negócios ganhos" value={num(rows.length)} hint="Cada negócio ganho conta uma vez" />
           </button>
           <button type="button" className="rounded-lg text-left" aria-label="Ver negócios do valor vendido" onClick={() => showDetails()}>
-            <KpiCard featured label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Ver negócios" />
+            <KpiCard featured label="Valor vendido" value={currencies.length ? currencies.map(({ key, wonValue }) => money(wonValue, key)).join(" · ") : "—"} hint="Soma das vendas. O pagamento pode estar pendente." />
           </button>
-          <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Por negócio ganho" />
+          <KpiCard label="Ticket médio" value={currencies.filter(({ avgTicket }) => avgTicket !== null).map(({ key, avgTicket }) => money(avgTicket ?? 0, key)).join(" · ") || "—"} hint="Valor vendido dividido pelo número de vendas em cada moeda" />
         </div>}
         <div className={isWon ? "grid min-w-0 gap-4 xl:grid-cols-2" : ""}>
-          <Panel title={isWon ? "Fechamentos por mês" : "Entradas registradas por dia"}>
+          <Panel title={isWon ? "Quantas vendas fechamos por mês?" : "Quantas entradas houve por dia?"} action={
+            <div className="flex rounded-lg border p-0.5">
+              {["Gráfico", "Lista"].map((name, i) => <button key={name} type="button" aria-pressed={chart === (i === 0)} onClick={() => setChart(i === 0)}
+                className="rounded-md px-3 py-1.5 text-xs font-medium aria-pressed:bg-foreground aria-pressed:text-background">{name}</button>)}
+            </div>
+          }>
             {timeline.length ? <>
               <p className="mb-3 text-xs text-muted-foreground">
                 {isWon ? "Até os últimos 12 meses do recorte, pela data do ganho."
                   : historical ? "Até 14 dias no recorte. Reentradas na mesma etapa contam como novos eventos."
                   : "Até os últimos 14 dias do recorte, pela última mudança para a etapa atual."}
               </p>
-              <ul className={isWon ? "grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-x-5 gap-y-2 sm:grid-cols-2"}>
+              <p className="mb-2 text-xs font-medium">Selecione um {isWon ? "mês" : "dia"} para ver os negócios.</p>
+              {chart ? <div className="flex flex-wrap items-stretch justify-evenly gap-x-0.5 gap-y-3 border-b">
+                {timeline.map(({ date, count }) => (
+                  <button key={date} type="button" aria-pressed={date === detailDate} onClick={() => showDetails(date)}
+                    className="group flex h-64 min-w-8 max-w-16 flex-1 flex-col items-center justify-end rounded-md pb-2 text-xs tabular-nums hover:bg-muted aria-pressed:bg-accent">
+                    <strong>{num(count)}</strong>
+                    <span aria-hidden className="my-1 w-3/5 max-w-10 rounded-t-md group-hover:brightness-90" style={{ height: 145 * count / peak, backgroundColor: isWon ? "#0e9d8b" : "#3b82f6" }} />
+                    <span className="rotate-180 text-[11px] text-muted-foreground [writing-mode:vertical-rl]">{date.split("-").reverse().join("/")}</span>
+                  </button>
+                ))}
+              </div> : <ul className={isWon ? "grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-x-5 gap-y-2 sm:grid-cols-2"}>
                 {timeline.map(({ date, count }) => (
                   <li key={date}><button type="button" onClick={() => showDetails(date)} aria-pressed={date === detailDate} className="grid w-full grid-cols-[5rem_minmax(0,1fr)_3rem] items-center gap-2 rounded p-1 text-left text-xs hover:bg-muted aria-pressed:bg-accent">
                     <span className="tabular-nums text-muted-foreground">{date.split("-").reverse().join("/")}</span>
@@ -214,10 +230,10 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
                     {financial && <span className="col-span-full pb-1 text-xs text-muted-foreground">{monthlyAmounts.get(date) ?? "Sem vendas registradas"}</span>}
                   </button></li>
                 ))}
-              </ul>
+              </ul>}
             </> : <p className="text-sm text-muted-foreground">Sem datas registradas para exibir neste recorte.</p>}
           </Panel>
-          {isWon && <Panel title={financial ? "Distribuição das vendas" : "Resultados por captação"}>
+          {isWon && <Panel title={financial ? "Distribuição das vendas" : "De onde vieram as vendas?"}>
             {financial && <Select value={breakdown} onValueChange={setBreakdown}>
               <SelectTrigger className="mb-3 max-w-56" aria-label="Agrupar vendas por"><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -228,7 +244,7 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
             </Select>}
             {breakdown !== "source" || source ? <>
               {breakdown === "source" && source && <p className="mb-2 text-xs text-muted-foreground">Campo do Pipedrive: {source.name}{source.type === "set" && ". Um negócio pode contar em mais de uma origem."}</p>}
-              <div className="max-h-80 overflow-auto">
+              <div className="min-w-0">
                 <SimpleTable rows={breakdownRows} cols={[
                   { label: breakdown === "owner" ? "Responsável" : breakdown === "pipeline" ? "Pipeline" : "Captação", cell: (row) => row.name },
                   { label: "Ganhos", cell: (row) => num(row.count), align: "right" },
