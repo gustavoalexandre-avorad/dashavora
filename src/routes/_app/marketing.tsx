@@ -51,17 +51,17 @@ function Page() {
           <>
             <PageHeader title="Marketing e Aquisição" description={`Negócios criados no período, agrupados por ${field.name}. Cada gráfico mostra até 10 origens.${field.type === "set" ? " Um negócio pode aparecer em mais de uma origem." : ""}`} actions={picker} />
             {rows.length > 0 && <div className="grid gap-4 lg:grid-cols-2">
-              <Panel title="De onde vieram os novos negócios?"><Ranking color="#3b82f6" items={rows.slice(0, 10).map(row => ({ name: row.key, value: row.total }))} /></Panel>
-              <Panel title="Quanto esses negócios geraram em vendas?"><Ranking color="#0e9d8b" items={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10).map(row => ({ name: row.key, value: row.wonValue, display: brl(row.wonValue) }))} /></Panel>
+              <Panel title="De onde vieram os novos negócios?"><Ranking color="var(--report-volume)" items={rows.slice(0, 10).map(row => ({ name: row.key, value: row.total }))} /></Panel>
+              <Panel title="Quanto esses negócios geraram em vendas?"><Ranking color="var(--report-sales)" items={[...rows].sort((a, b) => b.wonValue - a.wonValue).slice(0, 10).map(row => ({ name: row.key, value: row.wonValue, display: brl(row.wonValue) }))} /></Panel>
             </div>}
             {rows.length > 0 && <div className="grid gap-4 lg:grid-cols-2">
               <Panel title="Quais canais fecharam mais vendas?">
-                <Ranking color="#0e9d8b" items={[...rows].sort((a,b) => b.won - a.won).slice(0, 10).map(r => ({
+                <Ranking color="var(--report-sales)" items={[...rows].sort((a,b) => b.won - a.won).slice(0, 10).map(r => ({
                   name: r.key, value: r.won, display: num(r.won) + " de " + num(r.total) + " negócios",
                 }))} />
               </Panel>
               <Panel title="Onde ainda há oportunidades abertas?">
-                <Ranking color="#6366f1" items={[...rows].sort((a,b) => b.open - a.open).slice(0, 10).map(r => ({ name: r.key, value: r.open }))} />
+                <Ranking color="var(--report-volume)" items={[...rows].sort((a,b) => b.open - a.open).slice(0, 10).map(r => ({ name: r.key, value: r.open }))} />
               </Panel>
             </div>}
             <Panel title="Desempenho por captação">

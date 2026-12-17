@@ -54,10 +54,10 @@ export function HistoricalFunnel({ connectionId, connected, leads, from, schedul
           </div>
           <ol className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
-              { label: "Negócios criados", value: selectedChannel.leads, color: "#3b82f6" },
-              { label: "Agendaram", value: selectedChannel.scheduled, color: "#a855f7" },
-              { label: "Compareceram", value: selectedChannel.attended, color: "#e0559a" },
-              { label: "Fecharam a venda", value: selectedChannel.won, color: "#0e9d8b" },
+              { label: "Negócios criados", value: selectedChannel.leads, color: "var(--report-volume)" },
+              { label: "Agendaram", value: selectedChannel.scheduled, color: "var(--report-scheduled)" },
+              { label: "Compareceram", value: selectedChannel.attended, color: "var(--report-attended)" },
+              { label: "Fecharam a venda", value: selectedChannel.won, color: "var(--report-sales)" },
             ].map(({ label, value, color }, index) => {
               const step = transitions[index - 1];
               return <li key={label} className="flex min-w-0 flex-col rounded-xl border bg-card p-3">

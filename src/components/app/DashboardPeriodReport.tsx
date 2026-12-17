@@ -215,18 +215,18 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
               {chart ? <div className="flex flex-wrap items-stretch justify-evenly gap-x-0.5 gap-y-3 border-b">
                 {timeline.map(({ date, count }) => (
                   <button key={date} type="button" aria-pressed={date === detailDate} onClick={() => showDetails(date)}
-                    className="group flex h-64 min-w-8 max-w-16 flex-1 flex-col items-center justify-end rounded-md pb-2 text-xs tabular-nums hover:bg-muted aria-pressed:bg-accent">
+                    className="group flex h-64 min-w-8 max-w-16 flex-1 flex-col items-center justify-end rounded-md pb-2 text-xs tabular-nums hover:bg-muted aria-pressed:bg-muted aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-border">
                     <strong>{num(count)}</strong>
-                    <span aria-hidden className="my-1 w-3/5 max-w-10 rounded-t-md group-hover:brightness-90" style={{ height: 145 * count / peak, backgroundColor: isWon ? "#0e9d8b" : "#3b82f6" }} />
+                    <span aria-hidden className="my-1 w-3/5 max-w-10 rounded-t-md group-hover:brightness-90" style={{ height: 145 * count / peak, backgroundColor: isWon ? "var(--report-sales)" : "var(--report-volume)" }} />
                     <span className="rotate-180 text-[11px] text-muted-foreground [writing-mode:vertical-rl]">{date.split("-").reverse().join("/")}</span>
                   </button>
                 ))}
               </div> : <ul className={isWon ? "grid gap-x-5 gap-y-2 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-x-5 gap-y-2 sm:grid-cols-2"}>
                 {timeline.map(({ date, count }) => (
-                  <li key={date}><button type="button" onClick={() => showDetails(date)} aria-pressed={date === detailDate} className="grid w-full grid-cols-[5rem_minmax(0,1fr)_3rem] items-center gap-2 rounded p-1 text-left text-xs hover:bg-muted aria-pressed:bg-accent">
+                  <li key={date}><button type="button" onClick={() => showDetails(date)} aria-pressed={date === detailDate} className="grid w-full grid-cols-[5rem_minmax(0,1fr)_3rem] items-center gap-2 rounded p-1 text-left text-xs hover:bg-muted aria-pressed:bg-muted aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-border">
                     <span className="tabular-nums text-muted-foreground">{date.split("-").reverse().join("/")}</span>
                     <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${count / peak * 100}%` }} />
+                      <div className="h-full rounded-full" style={{ width: `${count / peak * 100}%`, backgroundColor: isWon ? "var(--report-sales)" : "var(--report-volume)" }} />
                     </div>
                     <span className="text-right font-medium tabular-nums">{num(count)}</span>
                     {financial && <span className="col-span-full pb-1 text-xs text-muted-foreground">{monthlyAmounts.get(date) ?? "Sem vendas registradas"}</span>}
@@ -248,7 +248,7 @@ export function DashboardPeriodReport({ mode, financial = false, active = true }
               {breakdown === "source" && source && <p className="mb-2 text-xs text-muted-foreground">Campo do Pipedrive: {source.name}{source.type === "set" && ". Um negócio pode contar em mais de uma origem."}</p>}
               {breakdownRows.length > 0 && <div className="mb-4">
                 <p className="mb-3 text-xs text-muted-foreground">Vendas fechadas{breakdownRows.length > 5 ? " · 5 maiores resultados" : ""}</p>
-                <Ranking color="#0e9d8b" items={breakdownRows.slice(0, 5).map(row => ({ name: row.name, value: row.count }))} />
+                <Ranking color="var(--report-sales)" items={breakdownRows.slice(0, 5).map(row => ({ name: row.name, value: row.count }))} />
               </div>}
               <details className="min-w-0 border-t pt-3">
                 <summary className="cursor-pointer text-sm font-medium">Ver todos os valores e tíquetes médios</summary>

@@ -82,7 +82,7 @@ export function ClinicManagement({ onWins, onStages }: { onWins: () => void; onS
       </Panel>
       <Panel title="Por que os negócios foram perdidos?">
         <p className="mb-3 text-sm text-muted-foreground">Motivos registrados nos negócios criados no período que estão perdidos hoje.</p>
-        <Ranking color="#e0559a" items={report.losses.map(row => ({ name: row.key, value: row.total }))} />
+        <Ranking color="var(--report-loss)" items={report.losses.map(row => ({ name: row.key, value: row.total }))} />
       </Panel>
     </div>
   </div>;

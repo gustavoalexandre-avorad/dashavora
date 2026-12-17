@@ -70,7 +70,7 @@ function FunnelBlock({ title, deals, st, filters }: { title: string; deals: Deal
       {stages.length ? <div className="grid gap-6 sm:grid-cols-2">
         {[created, changed].map((list, i) => <div key={i}>
           <h3 className="mb-3 text-sm font-semibold">{i ? "Entraram na etapa no período" : "Foram criados no período"}</h3>
-          <Ranking color={i ? "#a855f7" : "#3b82f6"} items={stages.map(stage => ({
+          <Ranking color={i ? "var(--report-scheduled)" : "var(--report-volume)"} items={stages.map(stage => ({
             name: stage.name, value: list.filter(deal => deal.stageId === stage.id).length,
           }))} />
         </div>)}

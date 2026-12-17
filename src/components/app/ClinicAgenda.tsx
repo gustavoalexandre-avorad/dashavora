@@ -88,7 +88,7 @@ export function ClinicAgenda() {
               className="flex w-full min-w-20 items-center gap-2 rounded p-1 hover:bg-accent aria-pressed:bg-accent">
               <span className="w-6 text-right tabular-nums">{num(row[stage].length)}</span>
               <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                <span className={`block h-full rounded-full ${stage === "scheduled" ? "bg-chart-2" : "bg-chart-1"}`} style={{ width: `${row[stage].length / peak * 100}%` }} />
+                <span className={`block h-full rounded-full ${stage === "scheduled" ? "bg-[var(--report-scheduled)]" : "bg-[var(--report-attended)]"}`} style={{ width: `${row[stage].length / peak * 100}%` }} />
               </span>
             </button>,
           })),

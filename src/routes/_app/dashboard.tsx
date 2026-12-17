@@ -91,8 +91,8 @@ function DashboardContent() {
                       <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} width={32} />
                       <Tooltip contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
-                      <Area type="monotone" dataKey="leads" name="Leads" stroke="var(--chart-2)" fill="var(--chart-2)" fillOpacity={0.15} />
-                      <Area type="monotone" dataKey="won" name="Ganhos" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.25} />
+                      <Area type="monotone" dataKey="leads" name="Leads" stroke="var(--report-volume)" fill="var(--report-volume)" fillOpacity={0.15} />
+                      <Area type="monotone" dataKey="won" name="Ganhos" stroke="var(--report-sales)" fill="var(--report-sales)" fillOpacity={0.25} />
                     </AreaChart>
                   </ResponsiveContainer>
                 </Panel>
@@ -103,7 +103,7 @@ function DashboardContent() {
                       return (
                         <div key={r.stageId}>
                           <div className="flex justify-between text-xs"><span>{r.name}</span><span className="tabular text-muted-foreground">{num(r.reached)}{r.conversionFromPrev !== null && ` · ${pct(r.conversionFromPrev)}`}</span></div>
-                          <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(r.reached / max) * 100}%` }} /></div>
+                          <div className="mt-1 h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-[var(--report-volume)]" style={{ width: `${(r.reached / max) * 100}%` }} /></div>
                         </div>
                       );
                     })}

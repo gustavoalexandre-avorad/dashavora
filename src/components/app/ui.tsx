@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Wallet, Users, CalendarDays, Target, Ticket, Trophy, ChartColumn, ArrowDownRight, ArrowRight, ArrowUpRight, ExternalLink, Inbox, Plug } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -78,19 +78,19 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
   const ch = current != null && previous != null ? pctChange(current, previous) : null;
   const up = ch !== null && ch >= 0;
   const good = invert ? !up : up;
-  const [Icon, color] = /vendido|receita|faturamento/i.test(label) || featured ? [Wallet, "#0e9d8b"] as const
-    : /ganho|conclu/i.test(label) ? [Trophy, "#0e9d8b"] as const
-    : /ticket/i.test(label) ? [Ticket, "#6366f1"] as const
-    : /agendamento/i.test(label) ? [CalendarDays, "#a855f7"] as const
-    : /comparecimento/i.test(label) ? [Users, "#e0559a"] as const
-    : /taxa|conversão/i.test(label) ? [Target, "#6366f1"] as const
-    : [ChartColumn, "#3b82f6"] as const;
+  const [Icon, color] = /vendido|receita|faturamento/i.test(label) ? [Wallet, "var(--report-sales)"] as const
+    : /ganho/i.test(label) ? [Trophy, "var(--report-sales)"] as const
+    : /ticket/i.test(label) ? [Ticket, "var(--report-volume)"] as const
+    : /agendamento/i.test(label) ? [CalendarDays, "var(--report-scheduled)"] as const
+    : /comparecimento/i.test(label) ? [Users, "var(--report-attended)"] as const
+    : /taxa|conversão/i.test(label) ? [Target, "var(--report-volume)"] as const
+    : [ChartColumn, "var(--report-volume)"] as const;
   const body = (
     <div className={cn("report-surface group relative flex h-full min-w-0 flex-col p-4 text-left transition-colors sm:p-5",
-      to && "hover:border-primary/40")} style={{ borderTop: "3px solid " + color, background: `linear-gradient(135deg, ${color}0e, transparent 70%), var(--card)` }}>
+      featured && "report-kpi-featured", to && "hover:border-primary/40")} style={{ "--kpi-tone": color } as CSSProperties}>
       <div className="flex items-center justify-between gap-2 text-sm font-medium">
         <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-        <span className="grid size-9 shrink-0 place-items-center rounded-full" style={{ backgroundColor: color + "18", color }}><Icon aria-hidden className="size-5" /></span>
+        <span className="report-kpi-icon grid size-8 shrink-0 place-items-center rounded-lg"><Icon aria-hidden className="size-4" /></span>
       </div>
       <MetricValue value={value} />
       <div className="mt-auto flex flex-wrap items-center gap-1 pt-2.5 text-xs">
@@ -111,7 +111,7 @@ export function KpiCard({ label, value, current, previous, format, to, hint, inv
   return to ? <Link to={to} className="block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring">{body}</Link> : body;
 }
 
-export function Ranking({ items, color = "#3b82f6" }: {
+export function Ranking({ items, color = "var(--report-volume)" }: {
   items: { name: string; value: number; display?: string }[]; color?: string;
 }) {
   const peak = items.reduce((max, item) => Math.max(max, Math.abs(item.value)), 0);
@@ -144,7 +144,7 @@ export function HBar({ data, dataKey, nameKey, formatter, height = 260 }: {
         <XAxis type="number" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} {...(formatter ? { tickFormatter: formatter } : {})} axisLine={false} tickLine={false} />
         <YAxis type="category" dataKey={nameKey} width={130} tick={{ fontSize: 12, fill: "var(--foreground)" }} axisLine={false} tickLine={false} />
         <Tooltip cursor={{ fill: "var(--muted)" }} formatter={(v: number) => (formatter ? formatter(v) : v)} contentStyle={{ borderRadius: 8, border: "1px solid var(--border)", fontSize: 12 }} />
-        <Bar dataKey={dataKey} fill="var(--chart-1)" radius={[0, 5, 5, 0]} barSize={15} isAnimationActive={false} />
+        <Bar dataKey={dataKey} fill="var(--report-volume)" radius={[0, 5, 5, 0]} barSize={15} isAnimationActive={false} />
       </BarChart>
     </ResponsiveContainer>
   );
@@ -159,12 +159,12 @@ export function SimpleTable<T>({ rows, cols, empty = "Nenhum registro para os fi
   </div>;
   return (
     <Table>
-      <TableHeader>
+      <TableHeader className="bg-muted/50">
         <TableRow>{cols.map((c) => <TableHead key={c.label} className={c.align === "right" ? "text-right" : ""}>{c.label}</TableHead>)}</TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((r, i) => (
-          <TableRow key={i}>{cols.map((c) => <TableCell key={c.label} className={cn("tabular", c.align === "right" ? "text-right whitespace-nowrap" : "max-w-80 whitespace-normal [overflow-wrap:anywhere]")}>{c.cell(r)}</TableCell>)}</TableRow>
+          <TableRow key={i} className="hover:bg-muted/35">{cols.map((c) => <TableCell key={c.label} className={cn("tabular", c.align === "right" ? "text-right whitespace-nowrap" : "max-w-80 whitespace-normal [overflow-wrap:anywhere]")}>{c.cell(r)}</TableCell>)}</TableRow>
         ))}
       </TableBody>
     </Table>

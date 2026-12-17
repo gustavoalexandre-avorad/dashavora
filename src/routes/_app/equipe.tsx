@@ -24,8 +24,8 @@ function Page() {
           return (
             <>
               <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Distribuição de leads"><Ranking color="#3b82f6" items={rows.map(row => ({ name: row.key, value: row.total }))} /></Panel>
-                <Panel title="Quantas tarefas cada pessoa concluiu?"><Ranking color="#6366f1" items={[...rows].sort((a, b) => b.acts - a.acts).map(row => ({ name: row.key, value: row.acts }))} /></Panel>
+                <Panel title="Distribuição de leads"><Ranking items={rows.map(row => ({ name: row.key, value: row.total }))} /></Panel>
+                <Panel title="Quantas tarefas cada pessoa concluiu?"><Ranking items={[...rows].sort((a, b) => b.acts - a.acts).map(row => ({ name: row.key, value: row.acts }))} /></Panel>
               </div>
               <Panel title="Produtividade comercial">
                 <SimpleTable rows={rows} cols={[

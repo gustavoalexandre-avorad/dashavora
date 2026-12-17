@@ -34,7 +34,7 @@ function Page() {
                   <Ranking items={fn.map(row => ({ name: pipelineId ? row.name : row.pipeline + " · " + row.name, value: row.reached }))} />
                 </Panel>
                 <Panel title="Por que perdemos vendas?">
-                  {lost.length ? <Ranking color="#e0559a" items={lost.slice(0, 8).map(row => ({ name: row.key, value: row.total }))} />
+                  {lost.length ? <Ranking color="var(--report-loss)" items={lost.slice(0, 8).map(row => ({ name: row.key, value: row.total }))} />
                     : <p className="py-6 text-center text-sm text-muted-foreground">Nenhum negócio perdido no recorte.</p>}
                 </Panel>
               </div>
