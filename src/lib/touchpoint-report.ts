@@ -44,6 +44,18 @@ type Evidence = { deal: Deal; contact?: Contact; at?: number | undefined; reason
 type Row = { number: number; contacted: Set<number>; responses: Evidence[]; bookings: Evidence[] };
 export type TouchpointReport = ReturnType<typeof touchpointReport>;
 
+export function lastContactStats(rows: TouchpointReport["rows"]) {
+  const total = rows.reduce((sum, row) => sum + row.bookings.length, 0);
+  const positions = rows.reduce((sum, row) => sum + row.number * row.bookings.length, 0);
+  let remaining = total;
+  const distribution = rows.map(row => {
+    const result = { number: row.number, attributed: row.bookings.length, atOrAfter: remaining };
+    remaining -= row.bookings.length;
+    return result;
+  });
+  return { total, positions, average: total ? positions / total : null, distribution };
+}
+
 export function touchpointReport(input: {
   deals: readonly Deal[];
   activities: readonly Activity[];

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Deal } from "./metrics";
 import type { Activity } from "./activities.functions";
 import type { StageEvent } from "./stage-history";
-import { contactNumber, touchpointReport } from "./touchpoint-report";
+import { contactNumber, lastContactStats, touchpointReport } from "./touchpoint-report";
 
 const deal = { id: 1, title: "Negócio de teste", stageId: 4, addTime: "2026-12-01T09:00:00Z" } as Deal;
 const contact = (id: number, number: number, doneAt: string, outcomeId?: number): Activity => ({
@@ -23,6 +23,14 @@ const base = {
   fetchedAt: "2026-12-21T12:00:00Z", responseOutcomes: new Set([7]),
 };
 describe("efficiency by touchpoint", () => {
+  it("counts the last contact sequence number even when earlier contact records are absent", () => {
+    const report = touchpointReport({ ...base, activities: [contacts[2]!] });
+    expect(report.rows.map(row => [row.number, row.bookings.length])).toEqual([[3, 1]]);
+    expect(report.rows[0]?.bookings[0]?.contactCount).toBe(1);
+    expect(lastContactStats(report.rows)).toEqual({
+      total: 1, positions: 3, average: 3, distribution: [{ number: 3, attributed: 1, atOrAfter: 1 }],
+    });
+  });
   it("attributes the first response to contact 2 and the first booking to contact 3 only", () => {
     const report = touchpointReport({ ...base, events: [booking, { ...booking, id: "entry-2", occurred_at: "2026-12-05T13:00:00Z" }] });
     expect(report.rows.map(row => [row.number, row.contacted.size, row.responses.length, row.bookings.length]))

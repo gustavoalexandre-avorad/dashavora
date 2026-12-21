@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "@tanstack/react-router";
 import { getActivityOutcomes, type Activity } from "@/lib/activities.functions";
-import { FOLLOW_UP_DAYS, TOUCHPOINT_ZONE, touchpointDay, touchpointReport } from "@/lib/touchpoint-report";
+import { FOLLOW_UP_DAYS, TOUCHPOINT_ZONE, lastContactStats, touchpointDay, touchpointReport } from "@/lib/touchpoint-report";
 import { applyFilters, num, pct } from "@/lib/metrics";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,18 +87,16 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
   const index = Math.min(page, lastPage);
   const responseReady = selectedOutcomes.length > 0 && activities.some(activity => activity.outcomeId !== undefined);
 
-  const bookings = report?.rows.flatMap(row => row.bookings) ?? [];
-  const totalContacts = bookings.reduce((sum, entry) => sum + (entry.contactCount ?? 0), 0);
-  const average = bookings.length ? totalContacts / bookings.length : null;
+  const { total, positions, average, distribution } = lastContactStats(report?.rows ?? []);
   return <Panel title={summary ? "Contatos até " + (isBooking ? "o agendamento" : anyAdvance ? "o avanço" : "a etapa escolhida") : "Eficiência por touchpoint"} action={<Button variant="outline" size="sm" aria-expanded={open}
     onClick={() => setOpen(!open)}>{open ? "Recolher" : "Ver eficiência por contato"}</Button>}>
     {summary && <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-2">
       <div className="min-w-0 max-w-full">
         <MetricValue value={average === null ? "—" : average.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} />
-        <p className="text-sm text-muted-foreground">contatos, em média, até {resultName}</p>
+        <p className="text-sm text-muted-foreground">posição média do último contato antes do resultado</p>
       </div>
       <p className="max-w-xl text-xs text-muted-foreground">{cached || (stage && !report) ? "Consultando atividades e histórico…" :
-        average !== null ? `${num(totalContacts)} contatos registrados ÷ ${num(bookings.length)} negócios com atribuição comprovada. Período dos contatos: ${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}, com janela de ${FOLLOW_UP_DAYS} dias.` :
+        average !== null ? `${num(total)} negócios com atribuição comprovada. Se o último contato foi o Contato 3, ele contribui com 3 para a média. Período dos contatos: ${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}, com janela de ${FOLLOW_UP_DAYS} dias.` :
         "Ainda não há resultados com histórico suficiente no recorte. Abra a análise para conferir a etapa e a cobertura."}</p>
     </div>}
     <p className="text-sm text-muted-foreground">Qual contato da sequência comercial recebe uma resposta e qual antecede o avanço do negócio?</p>
@@ -140,14 +138,20 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
           </p>}
           {!responseReady && <p className="text-sm text-muted-foreground">Taxa de resposta indisponível até identificar resultados que comprovem uma resposta.</p>}
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Negócios com {resultName} atribuído</p><strong className="text-2xl tabular-nums">{num(bookings.length)}</strong></div>
+            <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Negócios com {resultName} atribuído</p><strong className="text-2xl tabular-nums">{num(total)}</strong></div>
             <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Primeiras respostas atribuídas</p><strong className="text-2xl tabular-nums">{responseReady ? num(report.rows.reduce((sum, row) => sum + row.responses.length, 0)) : "—"}</strong></div>
             <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Ainda na janela de observação</p><strong className="text-2xl tabular-nums">{num(report.pending)}</strong></div>
           </div>
-          {average !== null && <p className="rounded-lg border bg-muted/25 p-3 text-sm">
-            <strong>{num(totalContacts)} contatos registrados ÷ {num(bookings.length)} negócios = {average.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} contatos por negócio.</strong>
-            {" "}Conta as atividades numeradas efetivamente registradas como concluídas, desde a criação até o resultado. O número da atividade (por exemplo, Contato 3) identifica a posição da sequência e não comprova que outros dois contatos foram realizados.
-          </p>}
+          {average !== null && <section className="rounded-lg border bg-muted/25 p-4 space-y-3">
+            <h3 className="font-semibold text-sm">Em qual contato ocorreu o resultado?</h3>
+            <p className="text-sm"><strong>{num(positions)} (soma das posições) ÷ {num(total)} negócios = {average.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}.</strong>{" "}Cada negócio conta uma vez pelo número da última atividade concluída antes da mudança de etapa.</p>
+            <SimpleTable rows={distribution} cols={[
+              { label: "Último contato", cell: row => "Contato " + row.number },
+              { label: "Resultados neste contato", cell: row => num(row.attributed), align: "right" },
+              { label: "Neste contato ou posterior", cell: row => num(row.atOrAfter), align: "right" },
+            ]} />
+            <p className="text-xs text-muted-foreground">A última coluna é acumulada: mostra quantos resultados ocorreram nessa posição ou em uma posição posterior. Isso não pressupõe que os contatos anteriores foram concluídos.</p>
+          </section>}
           <SimpleTable rows={report.rows} empty="Nenhum contato numerado com sete dias completos de observação neste período." cols={[
             { label: "Touchpoint", cell: row => "Contato " + row.number },
             { label: "Negócios contatados", cell: row => num(row.contacted.size), align: "right" },
@@ -185,7 +189,8 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
               { label: "Atribuição", cell: entry => entry.label },
               { label: "Atividade", cell: entry => entry.contact ? "#" + entry.contact.activity.id + " · " + entry.contact.activity.subject : "—" },
               { label: "Conclusão", cell: entry => dateTime(entry.contact?.at) },
-              { label: "Contatos antes do resultado", cell: entry => entry.contactCount === undefined ? "—" : num(entry.contactCount), align: "right" },
+              { label: "Posição do contato", cell: entry => entry.contact ? num(entry.contact.number) : "—", align: "right" },
+              { label: "Atividades registradas antes", cell: entry => entry.contactCount === undefined ? "—" : num(entry.contactCount), align: "right" },
               { label: "Hora do resultado", cell: entry => dateTime(entry.at) },
               { label: "Evidência / motivo", cell: entry => entry.reason ?? (entry.kind === "Primeira resposta" ? "Resultado confirmado na atividade" : "Mudança de etapa após a última atividade") },
             ]} />
