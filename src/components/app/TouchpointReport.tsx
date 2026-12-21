@@ -88,7 +88,8 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
   const responseReady = selectedOutcomes.length > 0 && activities.some(activity => activity.outcomeId !== undefined);
 
   const bookings = report?.rows.flatMap(row => row.bookings) ?? [];
-  const average = bookings.length ? bookings.reduce((sum, entry) => sum + (entry.contactCount ?? 0), 0) / bookings.length : null;
+  const totalContacts = bookings.reduce((sum, entry) => sum + (entry.contactCount ?? 0), 0);
+  const average = bookings.length ? totalContacts / bookings.length : null;
   return <Panel title={summary ? "Contatos até " + (isBooking ? "o agendamento" : anyAdvance ? "o avanço" : "a etapa escolhida") : "Eficiência por touchpoint"} action={<Button variant="outline" size="sm" aria-expanded={open}
     onClick={() => setOpen(!open)}>{open ? "Recolher" : "Ver eficiência por contato"}</Button>}>
     {summary && <div className="mb-4 flex flex-wrap items-end gap-x-6 gap-y-2">
@@ -97,7 +98,7 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
         <p className="text-sm text-muted-foreground">contatos, em média, até {resultName}</p>
       </div>
       <p className="max-w-xl text-xs text-muted-foreground">{cached || (stage && !report) ? "Consultando atividades e histórico…" :
-        average !== null ? `Base: ${num(bookings.length)} negócios com atribuição comprovada. Contatos concluídos de ${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}, com janela de ${FOLLOW_UP_DAYS} dias.` :
+        average !== null ? `${num(totalContacts)} contatos registrados ÷ ${num(bookings.length)} negócios com atribuição comprovada. Período dos contatos: ${from.split("-").reverse().join("/")} a ${to.split("-").reverse().join("/")}, com janela de ${FOLLOW_UP_DAYS} dias.` :
         "Ainda não há resultados com histórico suficiente no recorte. Abra a análise para conferir a etapa e a cobertura."}</p>
     </div>}
     <p className="text-sm text-muted-foreground">Qual contato da sequência comercial recebe uma resposta e qual antecede o avanço do negócio?</p>
@@ -143,6 +144,10 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
             <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Primeiras respostas atribuídas</p><strong className="text-2xl tabular-nums">{responseReady ? num(report.rows.reduce((sum, row) => sum + row.responses.length, 0)) : "—"}</strong></div>
             <div className="rounded-lg border p-4"><p className="text-xs text-muted-foreground">Ainda na janela de observação</p><strong className="text-2xl tabular-nums">{num(report.pending)}</strong></div>
           </div>
+          {average !== null && <p className="rounded-lg border bg-muted/25 p-3 text-sm">
+            <strong>{num(totalContacts)} contatos registrados ÷ {num(bookings.length)} negócios = {average.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} contatos por negócio.</strong>
+            {" "}Conta as atividades numeradas efetivamente registradas como concluídas, desde a criação até o resultado. O número da atividade (por exemplo, Contato 3) identifica a posição da sequência e não comprova que outros dois contatos foram realizados.
+          </p>}
           <SimpleTable rows={report.rows} empty="Nenhum contato numerado com sete dias completos de observação neste período." cols={[
             { label: "Touchpoint", cell: row => "Contato " + row.number },
             { label: "Negócios contatados", cell: row => num(row.contacted.size), align: "right" },
@@ -180,6 +185,7 @@ export function TouchpointReport({ activities, fetchedAt, cached, summary = fals
               { label: "Atribuição", cell: entry => entry.label },
               { label: "Atividade", cell: entry => entry.contact ? "#" + entry.contact.activity.id + " · " + entry.contact.activity.subject : "—" },
               { label: "Conclusão", cell: entry => dateTime(entry.contact?.at) },
+              { label: "Contatos antes do resultado", cell: entry => entry.contactCount === undefined ? "—" : num(entry.contactCount), align: "right" },
               { label: "Hora do resultado", cell: entry => dateTime(entry.at) },
               { label: "Evidência / motivo", cell: entry => entry.reason ?? (entry.kind === "Primeira resposta" ? "Resultado confirmado na atividade" : "Mudança de etapa após a última atividade") },
             ]} />
