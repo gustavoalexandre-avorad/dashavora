@@ -1,13 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
-import { loadDataset, saveDataset } from "@/lib/dataset-store";
-import { useAuth } from "@/hooks/useAuth";
-import { getActivities, type Activity } from "@/lib/activities.functions";
+import { useMemo, useState } from "react";
 import { activitySummary } from "@/lib/activity-metrics";
 import { DataGate } from "@/components/app/DataGate";
-import { ActivityAgendaReport } from "@/components/app/ActivityAgendaReport";
+import { TouchpointReport } from "@/components/app/TouchpointReport";
+import { useActivitiesData } from "@/components/app/use-activities-data";
 import { useDataset } from "@/components/app/data";
 import { KpiCard, PageHeader, SimpleTable } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
@@ -40,38 +36,12 @@ function Page() {
   );
 }
 function Activities() {
-  const { user } = useAuth();
-  const ds = useDataset(),
-    read = useServerFn(getActivities);
+  const ds = useDataset();
   const conn = ds.conn?.id;
   const [page, setPage] = useState(0),
     [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 300);
-  type ActivityData = { activities: Activity[]; fetchedAt: string };
-  const userId = user?.id;
-  // Last complete read kept on this device: shown at once while the live read refreshes it.
-  const [stored, setStored] = useState<ActivityData | undefined>();
-  useEffect(() => {
-    if (!userId || !conn) return;
-    let active = true;
-    void loadDataset<ActivityData>(userId, `activities:${conn}`).then((data) => { if (active) setStored(data); });
-    return () => { active = false; };
-  }, [userId, conn]);
-  const q = useQuery<ActivityData>({
-    queryKey: ["activities", conn, userId],
-    enabled: !!conn && !!userId,
-    staleTime: 120000,
-    queryFn: async ({ signal }) => {
-      if (!conn || !userId) throw new Error("Conexão não selecionada");
-      const response = await read({ data: { connectionId: conn } });
-      signal.throwIfAborted();
-      if (!response.ok) throw new Error(`Leitura falhou [${response.status}]`);
-      const data = await response.json() as ActivityData;
-      void saveDataset(userId, `activities:${conn}`, data);
-      return data;
-    },
-    placeholderData: () => stored,
-  });
+  const q = useActivitiesData(conn);
   const all = useMemo(() => {
     const ids = new Set(ds.deals.map((d) => d.id));
     return (q.data?.activities ?? []).filter((a) => a.dealId !== null && ids.has(a.dealId));
@@ -113,7 +83,7 @@ function Activities() {
         <KpiCard label="Atrasadas hoje" value={num(m.overdue)} />
         <KpiCard label="Concluídas no prazo · datas válidas" value={pct(m.onTimeRate)} />
       </div>
-      <ActivityAgendaReport activities={all} fetchedAt={q.data.fetchedAt} />
+      <TouchpointReport activities={q.data.activities} fetchedAt={q.data.fetchedAt} cached={q.isPlaceholderData} />
       <KpiCard
         label="Negócios abertos sem atividade futura registrada"
         value={num(noNext.length)}

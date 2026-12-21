@@ -11,6 +11,7 @@ export interface Activity {
   due: string | null;
   done: boolean;
   doneAt: string | null;
+  outcomeId?: number | null;
 }
 export const getActivities = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -41,6 +42,7 @@ export const getActivities = createServerFn({ method: "GET" })
             due_date: string;
             done: boolean;
             marked_as_done_time: string | null;
+            outcome?: number | null;
             is_deleted: boolean;
             update_time?: string | null;
       };
@@ -59,6 +61,7 @@ export const getActivities = createServerFn({ method: "GET" })
               due: a.due_date || null,
               done: a.done,
               doneAt: a.marked_as_done_time,
+              outcomeId: typeof a.outcome === "number" ? a.outcome : null,
             }); },
         { paths: ["/activities"] },
       );
@@ -69,4 +72,21 @@ export const getActivities = createServerFn({ method: "GET" })
       };
     });
     return Response.json(result, { headers: { "cache-control": "private, no-store" } });
+  });
+
+export const getActivityOutcomes = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ connectionId: z.string().uuid() }))
+  .handler(async ({ context, data }) => {
+    const { data: conn, error } = await context.supabase.from("pipedrive_connections")
+      .select("id,api_domain").eq("id", data.connectionId).maybeSingle();
+    if (error || !conn?.api_domain) throw new Error("Conexão não autorizada");
+    const { getAccess, pdGet } = await import("./pipedrive.server");
+    const access = await getAccess(conn.id, conn.api_domain);
+    const response = await pdGet<{ data: unknown }>(access, "/activityFields/outcome", {}, "v2");
+    const field = z.object({
+      options: z.array(z.object({ id: z.number(), label: z.string() })),
+    }).safeParse(response.data);
+    if (!field.success) throw new Error("Resultados de atividade não disponíveis nesta conexão.");
+    return field.data.options;
   });

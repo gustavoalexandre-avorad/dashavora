@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DashboardPeriodReport } from "@/components/app/DashboardPeriodReport";
 import { FiltersBar } from "@/components/app/FiltersBar";
 import { ClinicManagement } from "@/components/app/ClinicManagement";
+import { TouchpointOverview } from "@/components/app/TouchpointReport";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -82,6 +83,7 @@ function DashboardContent() {
                 <KpiCard label="Conversão geral" value={pct(k.conversion)} current={k.conversion} previous={p.conversion} to="/comercial" />
                 <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
               </div>
+              <DeferredSection><TouchpointOverview /></DeferredSection>
               <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
                 <Panel title="Dos negócios criados em cada mês, quantos foram ganhos?" className="lg:col-span-3">
                   <ResponsiveContainer className="report-chart" width="100%" height={260} minWidth={0} debounce={80}>
