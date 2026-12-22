@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Tables } from "@/integrations/supabase/types";
 import { canShareReport } from "./report-policy";
 import { reportSchema } from "./report-engine";
+import { isMonthlyGoal } from "./monthly-goal";
 const scope = z.object({ organizationId: z.string().uuid(), connectionId: z.string().uuid() });
 export const listReports = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -22,7 +23,7 @@ export const listReports = createServerFn({ method: "GET" })
         .order("id")
         .range(start, start + PAGE - 1);
       if (r.error) throw new Error(r.error.message);
-      rows.push(...r.data);
+      rows.push(...r.data.filter(row => !isMonthlyGoal(row.config)));
       if (r.data.length < PAGE) return rows;
     }
   });

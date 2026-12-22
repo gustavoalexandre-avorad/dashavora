@@ -13,6 +13,8 @@ import { DashboardPeriodReport } from "@/components/app/DashboardPeriodReport";
 import { FiltersBar } from "@/components/app/FiltersBar";
 import { ClinicManagement } from "@/components/app/ClinicManagement";
 import { TouchpointOverview } from "@/components/app/TouchpointReport";
+import { MonthlyGoalOverview } from "@/components/app/MonthlyGoal";
+import { ClinicPriorities, OpenNegotiations } from "@/components/app/ClinicActionReports";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -45,7 +47,7 @@ function Dashboard() {
             filtersError={ds.savedFilters.error?.message}
           />
           <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
-          <TabsContent value="management"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /></TabsContent>
+          <TabsContent value="management" className="space-y-4"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /><DeferredSection><OpenNegotiations /></DeferredSection></TabsContent>
           <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
           <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" active={view === "stage"} /></TabsContent>
         </Tabs>
@@ -83,6 +85,8 @@ function DashboardContent() {
                 <KpiCard label="Conversão geral" value={pct(k.conversion)} current={k.conversion} previous={p.conversion} to="/comercial" />
                 <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
               </div>
+              <MonthlyGoalOverview />
+              <DeferredSection><ClinicPriorities /></DeferredSection>
               <DeferredSection><TouchpointOverview /></DeferredSection>
               <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
                 <Panel title="Dos negócios criados em cada mês, quantos foram ganhos?" className="lg:col-span-3">

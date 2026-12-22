@@ -7,6 +7,7 @@ import { useWorkspace } from "@/components/app/data";
 import { useAuth } from "@/hooks/useAuth";
 import { setActive } from "@/lib/pipedrive.functions";
 import { MembersPanel } from "@/components/app/MembersPanel";
+import { MonthlyGoalSettings } from "@/components/app/MonthlyGoal";
 import { toast } from "sonner";
 import { useSingleFlight } from "@/hooks/use-single-flight";
 
@@ -38,6 +39,9 @@ function Page() {
           <SelectContent>{ws.data?.orgs.map((o) => <SelectItem key={o.id} value={o.id}>{o.name}{o.role ? ` · ${ROLE[o.role]}` : ""}</SelectItem>)}</SelectContent>
         </Select>
       </Panel>
+      {ws.data?.activeOrgId && ws.data.activeConnection && <MonthlyGoalSettings
+        key={ws.data.activeOrgId + ":" + ws.data.activeConnection.id} organizationId={ws.data.activeOrgId}
+        connectionId={ws.data.activeConnection.id} canEdit={ws.data.platformAdmin || ws.data.role === "owner" || ws.data.role === "manager"} />}
       {ws.data?.activeOrgId && (ws.data.role === "owner" || ws.data.role === "manager") && <MembersPanel key={ws.data.activeOrgId} organizationId={ws.data.activeOrgId} role={ws.data.role} />}
     </>
   );
