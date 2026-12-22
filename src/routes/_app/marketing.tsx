@@ -9,6 +9,7 @@ import { EmptyState, Ranking, PageHeader, Panel, SimpleTable } from "@/component
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { brl, customValueToKeys, groupBy, groupBuckets, num, pct, reachedStage } from "@/lib/metrics";
+import { ArrivalReport, SourceDependencyReport } from "@/components/app/ClinicInsights";
 
 export const Route = createFileRoute("/_app/marketing")({
   head: () => ({ meta: [{ title: "Marketing e Aquisição — Dash Ávora" }, { name: "description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:title", content: "Marketing e Aquisição — Dash Ávora" }, { property: "og:description", content: "Leads, agendamentos e vendas por origem." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -33,6 +34,7 @@ function Page() {
             <>
               <PageHeader title="Marketing e Aquisição" actions={picker} />
               <EmptyState title="Qual campo indica a origem do lead?" text="Escolha o campo do Pipedrive que guarda a origem ou canal. Você pode salvar a escolha em Conexões." action={<Button asChild variant="outline"><Link to="/conexoes">Mapear campos</Link></Button>} />
+              <ArrivalReport deals={deals} />
             </>
           );
         }
@@ -78,6 +80,10 @@ function Page() {
                 { label: "Ticket médio", cell: (r) => brl(r.avgTicket), align: "right" },
               ]} />
             </Panel>
+            <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <ArrivalReport deals={deals} />
+              <SourceDependencyReport deals={deals} sourceKey={field.key} filters={filters} />
+            </div>
             <Panel title="Quem está há 7 dias ou mais na mesma etapa?">
               <p className="mb-4 text-sm text-muted-foreground">{num(followup.attention.length)} de {num(followup.open)} negócios abertos no filtro. Confira o último contato antes de ligar. {followup.unknownAge > 0 && `${num(followup.unknownAge)} sem data válida ficaram fora da lista.`}</p>
               <FollowUp rows={followup.attention} sourceKey={field.key} domain={data.companyDomain} />

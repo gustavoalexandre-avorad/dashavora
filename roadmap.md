@@ -36,3 +36,15 @@
 - [x] Abas por cliente: o administrador marca/desmarca as 10 abas do menu de cada cliente na tela do cliente; aba retirada some do menu e o endereço digitado cai na primeira aba liberada; ao menos uma precisa ficar visível. 85 testes passaram e o fluxo foi validado no navegador com a Integrar Poa (retirar, bloquear o endereço e devolver a aba).
 
 - [ ] Filtros salvos de negócios do Pipedrive em todos os painéis: seleção compartilhada, leitura autorizada e condições avaliadas pelo Pipedrive.
+
+## Relatórios para gestão da clínica — dezembro de 2026
+- [x] Metas de vendas mensais configuráveis por clínica e conexão, com progresso pela data de ganho.
+- [x] Central de prioridades: negócios com atividade atrasada, sem próxima atividade ou parados na etapa.
+- [x] Negócios em negociação por etapa, responsável, valor e tempo na etapa.
+- [x] Eficiência por touchpoint: posição da última atividade concluída antes do avanço, primeira resposta comprovada por resultado da atividade e janela de observação.
+- [x] Auditoria dos campos comerciais, com lista de negócios a revisar.
+- [x] Horários e dias de criação de negócios, concentração de vendas por origem, vendas por campo de tratamento e comparação semanal.
+- [x] Tempo entre entrada comprovada na etapa de comparecimento e venda, com mediana, média e exclusões por ausência de histórico.
+- [ ] Validar relatórios, metas e cobertura de eventos com dados reais na versão publicada.
+- [ ] Medir desempenho das atividades e das páginas na versão publicada; executar testes de concorrência em ambiente autorizado e isolado.
+- [ ] Agenda clínica, investimento em anúncios, recebimentos e custos por tratamento: dependem de fontes e campos confiáveis para cada clínica.

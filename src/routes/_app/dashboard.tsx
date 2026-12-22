@@ -15,6 +15,7 @@ import { ClinicManagement } from "@/components/app/ClinicManagement";
 import { TouchpointOverview } from "@/components/app/TouchpointReport";
 import { MonthlyGoalOverview } from "@/components/app/MonthlyGoal";
 import { ClinicPriorities, OpenNegotiations } from "@/components/app/ClinicActionReports";
+import { DataQualityReport, EvaluationToSaleReport, TreatmentSalesReport, WeeklyExecutiveSummary } from "@/components/app/ClinicInsights";
 
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({ meta: [{ title: "Visão Geral — Dash Ávora" }, { name: "description", content: "Indicadores executivos da clínica." }, { property: "og:title", content: "Visão Geral — Dash Ávora" }, { property: "og:description", content: "Indicadores executivos da clínica." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -47,8 +48,8 @@ function Dashboard() {
             filtersError={ds.savedFilters.error?.message}
           />
           <TabsContent value="overview" className="space-y-4"><DashboardContent /></TabsContent>
-          <TabsContent value="management" className="space-y-4"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /><DeferredSection><OpenNegotiations /></DeferredSection></TabsContent>
-          <TabsContent value="won"><DashboardPeriodReport key={ds.conn?.id} mode="won" /></TabsContent>
+          <TabsContent value="management" className="space-y-4"><ClinicManagement key={ds.conn?.id} onWins={() => setView("won")} onStages={() => setView("stage")} /><DeferredSection><OpenNegotiations /></DeferredSection><DeferredSection><DataQualityReport /></DeferredSection></TabsContent>
+          <TabsContent value="won" className="space-y-4"><DashboardPeriodReport key={ds.conn?.id} mode="won" /><DeferredSection><TreatmentSalesReport /></DeferredSection><DeferredSection><EvaluationToSaleReport /></DeferredSection></TabsContent>
           <TabsContent value="stage" forceMount className="data-[state=inactive]:hidden"><DashboardPeriodReport key={ds.conn?.id} mode="stage" active={view === "stage"} /></TabsContent>
         </Tabs>
       )}</DataGate>
@@ -86,6 +87,7 @@ function DashboardContent() {
                 <KpiCard label="Taxa de fechamento" value={pct(k.closeRate)} current={k.closeRate} previous={p.closeRate} to="/equipe" />
               </div>
               <MonthlyGoalOverview />
+              <WeeklyExecutiveSummary />
               <DeferredSection><ClinicPriorities /></DeferredSection>
               <DeferredSection><TouchpointOverview /></DeferredSection>
               <DeferredSection><div className="grid gap-4 lg:grid-cols-5">
